@@ -193,6 +193,51 @@
           <Property Name="Role" Type="nvarchar" MaxLength="20" Nullable="false" />
           <Property Name="CreatedAt" Type="datetime" Nullable="false" />
         </EntityType>
+        <EntityType Name="Suppliers">
+          <Key>
+            <PropertyRef Name="SupplierId" />
+          </Key>
+          <Property Name="SupplierId" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="Name" Type="nvarchar" MaxLength="150" Nullable="false" />
+          <Property Name="TaxCode" Type="nvarchar" MaxLength="30" />
+          <Property Name="ContactName" Type="nvarchar" MaxLength="100" />
+          <Property Name="Phone" Type="nvarchar" MaxLength="20" />
+          <Property Name="Email" Type="nvarchar" MaxLength="150" />
+          <Property Name="Address" Type="nvarchar" MaxLength="300" />
+          <Property Name="IsActive" Type="bit" Nullable="false" />
+          <Property Name="CreatedAt" Type="datetime" Nullable="false" />
+        </EntityType>
+        <EntityType Name="ImportReceipts">
+          <Key>
+            <PropertyRef Name="ReceiptId" />
+          </Key>
+          <Property Name="ReceiptId" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="ReceiptCode" Type="nvarchar" MaxLength="30" Nullable="false" />
+          <Property Name="SupplierId" Type="int" Nullable="false" />
+          <Property Name="SupplierName" Type="nvarchar" MaxLength="150" Nullable="false" />
+          <Property Name="Note" Type="nvarchar" MaxLength="500" />
+          <Property Name="Status" Type="nvarchar" MaxLength="20" Nullable="false" />
+          <Property Name="TotalAmount" Type="decimal" Precision="18" Scale="2" Nullable="false" />
+          <Property Name="PaidAmount" Type="decimal" Precision="18" Scale="2" Nullable="false" />
+          <Property Name="PayableStatus" Type="nvarchar" MaxLength="20" Nullable="false" />
+          <Property Name="CreatedByUserId" Type="int" Nullable="false" />
+          <Property Name="CreatedAt" Type="datetime" Nullable="false" />
+          <Property Name="ApprovedByUserId" Type="int" />
+          <Property Name="ApprovedAt" Type="datetime" />
+          <Property Name="RejectReason" Type="nvarchar" MaxLength="500" />
+        </EntityType>
+        <EntityType Name="ImportReceiptDetails">
+          <Key>
+            <PropertyRef Name="DetailId" />
+          </Key>
+          <Property Name="DetailId" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="ReceiptId" Type="int" Nullable="false" />
+          <Property Name="ProductId" Type="int" Nullable="false" />
+          <Property Name="VariantId" Type="int" />
+          <Property Name="Quantity" Type="int" Nullable="false" />
+          <Property Name="UnitCost" Type="decimal" Precision="18" Scale="2" Nullable="false" />
+          <Property Name="LineTotal" Type="decimal" Precision="18" Scale="2" Nullable="false" />
+        </EntityType>
         <Association Name="FK_Categories_Parent">
           <End Role="Categories" Type="Self.Categories" Multiplicity="0..1" />
           <End Role="Categories1" Type="Self.Categories" Multiplicity="*" />
@@ -411,6 +456,80 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
+        <Association Name="FK_ImportReceipts_Suppliers">
+          <End Role="Suppliers" Type="Self.Suppliers" Multiplicity="1" />
+          <End Role="ImportReceipts" Type="Self.ImportReceipts" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Suppliers">
+              <PropertyRef Name="SupplierId" />
+            </Principal>
+            <Dependent Role="ImportReceipts">
+              <PropertyRef Name="SupplierId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ImportReceipts_CreatedBy">
+          <End Role="Users" Type="Self.Users" Multiplicity="1" />
+          <End Role="ImportReceipts" Type="Self.ImportReceipts" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Users">
+              <PropertyRef Name="UserId" />
+            </Principal>
+            <Dependent Role="ImportReceipts">
+              <PropertyRef Name="CreatedByUserId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ImportReceipts_ApprovedBy">
+          <End Role="Users" Type="Self.Users" Multiplicity="0..1" />
+          <End Role="ImportReceipts" Type="Self.ImportReceipts" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Users">
+              <PropertyRef Name="UserId" />
+            </Principal>
+            <Dependent Role="ImportReceipts">
+              <PropertyRef Name="ApprovedByUserId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ImportReceiptDetails_Receipts">
+          <End Role="ImportReceipts" Type="Self.ImportReceipts" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="ImportReceiptDetails" Type="Self.ImportReceiptDetails" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="ImportReceipts">
+              <PropertyRef Name="ReceiptId" />
+            </Principal>
+            <Dependent Role="ImportReceiptDetails">
+              <PropertyRef Name="ReceiptId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ImportReceiptDetails_Products">
+          <End Role="Products" Type="Self.Products" Multiplicity="1" />
+          <End Role="ImportReceiptDetails" Type="Self.ImportReceiptDetails" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Products">
+              <PropertyRef Name="ProductId" />
+            </Principal>
+            <Dependent Role="ImportReceiptDetails">
+              <PropertyRef Name="ProductId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ImportReceiptDetails_Variants">
+          <End Role="ProductVariants" Type="Self.ProductVariants" Multiplicity="0..1" />
+          <End Role="ImportReceiptDetails" Type="Self.ImportReceiptDetails" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="ProductVariants">
+              <PropertyRef Name="VariantId" />
+            </Principal>
+            <Dependent Role="ImportReceiptDetails">
+              <PropertyRef Name="VariantId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
         <EntityContainer Name="ClothingShopDBModelStoreContainer">
           <EntitySet Name="Categories" EntityType="Self.Categories" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="Coupons" EntityType="Self.Coupons" Schema="dbo" store:Type="Tables" />
@@ -426,6 +545,9 @@
           <EntitySet Name="ProductVariants" EntityType="Self.ProductVariants" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="UserAddresses" EntityType="Self.UserAddresses" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="Users" EntityType="Self.Users" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Suppliers" EntityType="Self.Suppliers" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="ImportReceipts" EntityType="Self.ImportReceipts" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="ImportReceiptDetails" EntityType="Self.ImportReceiptDetails" Schema="dbo" store:Type="Tables" />
           <AssociationSet Name="FK_Categories_Parent" Association="Self.FK_Categories_Parent">
             <End Role="Categories" EntitySet="Categories" />
             <End Role="Categories1" EntitySet="Categories" />
@@ -493,6 +615,30 @@
           <AssociationSet Name="FK_Favorites_Users" Association="Self.FK_Favorites_Users">
             <End Role="Users" EntitySet="Users" />
             <End Role="Favorites" EntitySet="Favorites" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ImportReceipts_Suppliers" Association="Self.FK_ImportReceipts_Suppliers">
+            <End Role="Suppliers" EntitySet="Suppliers" />
+            <End Role="ImportReceipts" EntitySet="ImportReceipts" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ImportReceipts_CreatedBy" Association="Self.FK_ImportReceipts_CreatedBy">
+            <End Role="Users" EntitySet="Users" />
+            <End Role="ImportReceipts" EntitySet="ImportReceipts" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ImportReceipts_ApprovedBy" Association="Self.FK_ImportReceipts_ApprovedBy">
+            <End Role="Users" EntitySet="Users" />
+            <End Role="ImportReceipts" EntitySet="ImportReceipts" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ImportReceiptDetails_Receipts" Association="Self.FK_ImportReceiptDetails_Receipts">
+            <End Role="ImportReceipts" EntitySet="ImportReceipts" />
+            <End Role="ImportReceiptDetails" EntitySet="ImportReceiptDetails" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ImportReceiptDetails_Products" Association="Self.FK_ImportReceiptDetails_Products">
+            <End Role="Products" EntitySet="Products" />
+            <End Role="ImportReceiptDetails" EntitySet="ImportReceiptDetails" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ImportReceiptDetails_Variants" Association="Self.FK_ImportReceiptDetails_Variants">
+            <End Role="ProductVariants" EntitySet="ProductVariants" />
+            <End Role="ImportReceiptDetails" EntitySet="ImportReceiptDetails" />
           </AssociationSet>
         </EntityContainer>
       </Schema>
@@ -633,6 +779,7 @@
           <NavigationProperty Name="ProductVariants" Relationship="Self.FK_ProductVariants_Products" FromRole="Products" ToRole="ProductVariants" />
           <NavigationProperty Name="ProductStyles" Relationship="Self.ProductStyleMappings" FromRole="Products" ToRole="ProductStyles" />
           <NavigationProperty Name="Favorites" Relationship="Self.FK_Favorites_Products" FromRole="Products" ToRole="Favorites" />
+          <NavigationProperty Name="ImportReceiptDetails" Relationship="Self.FK_ImportReceiptDetails_Products" FromRole="Products" ToRole="ImportReceiptDetails" />
         </EntityType>
         <EntityType Name="ProductSize">
           <Key>
@@ -674,6 +821,7 @@
           <NavigationProperty Name="ProductColor" Relationship="Self.FK_ProductVariants_ProductColors" FromRole="ProductVariants" ToRole="ProductColors" />
           <NavigationProperty Name="Product" Relationship="Self.FK_ProductVariants_Products" FromRole="ProductVariants" ToRole="Products" />
           <NavigationProperty Name="ProductSize" Relationship="Self.FK_ProductVariants_ProductSizes" FromRole="ProductVariants" ToRole="ProductSizes" />
+          <NavigationProperty Name="ImportReceiptDetails" Relationship="Self.FK_ImportReceiptDetails_Variants" FromRole="ProductVariants" ToRole="ImportReceiptDetails" />
         </EntityType>
         <EntityType Name="UserAddress">
           <Key>
@@ -711,6 +859,61 @@
           <NavigationProperty Name="Orders" Relationship="Self.FK_Orders_Users" FromRole="Users" ToRole="Orders" />
           <NavigationProperty Name="UserAddresses" Relationship="Self.FK_UserAddresses_Users" FromRole="Users" ToRole="UserAddresses" />
           <NavigationProperty Name="Favorites" Relationship="Self.FK_Favorites_Users" FromRole="Users" ToRole="Favorites" />
+          <NavigationProperty Name="CreatedImportReceipts" Relationship="Self.FK_ImportReceipts_CreatedBy" FromRole="Users" ToRole="ImportReceipts" />
+          <NavigationProperty Name="ApprovedImportReceipts" Relationship="Self.FK_ImportReceipts_ApprovedBy" FromRole="Users" ToRole="ImportReceipts" />
+        </EntityType>
+        <EntityType Name="Supplier">
+          <Key>
+            <PropertyRef Name="SupplierId" />
+          </Key>
+          <Property Name="SupplierId" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="Name" Type="String" MaxLength="150" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="TaxCode" Type="String" MaxLength="30" FixedLength="false" Unicode="true" />
+          <Property Name="ContactName" Type="String" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Name="Phone" Type="String" MaxLength="20" FixedLength="false" Unicode="true" />
+          <Property Name="Email" Type="String" MaxLength="150" FixedLength="false" Unicode="true" />
+          <Property Name="Address" Type="String" MaxLength="300" FixedLength="false" Unicode="true" />
+          <Property Name="IsActive" Type="Boolean" Nullable="false" />
+          <Property Name="CreatedAt" Type="DateTime" Nullable="false" Precision="3" />
+          <NavigationProperty Name="ImportReceipts" Relationship="Self.FK_ImportReceipts_Suppliers" FromRole="Suppliers" ToRole="ImportReceipts" />
+        </EntityType>
+        <EntityType Name="ImportReceipt">
+          <Key>
+            <PropertyRef Name="ReceiptId" />
+          </Key>
+          <Property Name="ReceiptId" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="ReceiptCode" Type="String" MaxLength="30" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="SupplierId" Type="Int32" Nullable="false" />
+          <Property Name="SupplierName" Type="String" MaxLength="150" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Note" Type="String" MaxLength="500" FixedLength="false" Unicode="true" />
+          <Property Name="Status" Type="String" MaxLength="20" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="TotalAmount" Type="Decimal" Precision="18" Scale="2" Nullable="false" />
+          <Property Name="PaidAmount" Type="Decimal" Precision="18" Scale="2" Nullable="false" />
+          <Property Name="PayableStatus" Type="String" MaxLength="20" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="CreatedByUserId" Type="Int32" Nullable="false" />
+          <Property Name="CreatedAt" Type="DateTime" Nullable="false" Precision="3" />
+          <Property Name="ApprovedByUserId" Type="Int32" />
+          <Property Name="ApprovedAt" Type="DateTime" Precision="3" />
+          <Property Name="RejectReason" Type="String" MaxLength="500" FixedLength="false" Unicode="true" />
+          <NavigationProperty Name="Supplier" Relationship="Self.FK_ImportReceipts_Suppliers" FromRole="ImportReceipts" ToRole="Suppliers" />
+          <NavigationProperty Name="CreatedByUser" Relationship="Self.FK_ImportReceipts_CreatedBy" FromRole="ImportReceipts" ToRole="Users" />
+          <NavigationProperty Name="ApprovedByUser" Relationship="Self.FK_ImportReceipts_ApprovedBy" FromRole="ImportReceipts" ToRole="Users" />
+          <NavigationProperty Name="ImportReceiptDetails" Relationship="Self.FK_ImportReceiptDetails_Receipts" FromRole="ImportReceipts" ToRole="ImportReceiptDetails" />
+        </EntityType>
+        <EntityType Name="ImportReceiptDetail">
+          <Key>
+            <PropertyRef Name="DetailId" />
+          </Key>
+          <Property Name="DetailId" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="ReceiptId" Type="Int32" Nullable="false" />
+          <Property Name="ProductId" Type="Int32" Nullable="false" />
+          <Property Name="VariantId" Type="Int32" />
+          <Property Name="Quantity" Type="Int32" Nullable="false" />
+          <Property Name="UnitCost" Type="Decimal" Precision="18" Scale="2" Nullable="false" />
+          <Property Name="LineTotal" Type="Decimal" Precision="18" Scale="2" Nullable="false" />
+          <NavigationProperty Name="ImportReceipt" Relationship="Self.FK_ImportReceiptDetails_Receipts" FromRole="ImportReceiptDetails" ToRole="ImportReceipts" />
+          <NavigationProperty Name="Product" Relationship="Self.FK_ImportReceiptDetails_Products" FromRole="ImportReceiptDetails" ToRole="Products" />
+          <NavigationProperty Name="ProductVariant" Relationship="Self.FK_ImportReceiptDetails_Variants" FromRole="ImportReceiptDetails" ToRole="ProductVariants" />
         </EntityType>
         <Association Name="FK_Categories_Parent">
           <End Role="Categories" Type="Self.Category" Multiplicity="0..1" />
@@ -906,6 +1109,80 @@
           <End Role="Products" Type="Self.Product" Multiplicity="*" />
           <End Role="ProductStyles" Type="Self.ProductStyle" Multiplicity="*" />
         </Association>
+        <Association Name="FK_ImportReceipts_Suppliers">
+          <End Role="Suppliers" Type="Self.Supplier" Multiplicity="1" />
+          <End Role="ImportReceipts" Type="Self.ImportReceipt" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Suppliers">
+              <PropertyRef Name="SupplierId" />
+            </Principal>
+            <Dependent Role="ImportReceipts">
+              <PropertyRef Name="SupplierId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ImportReceipts_CreatedBy">
+          <End Role="Users" Type="Self.User" Multiplicity="1" />
+          <End Role="ImportReceipts" Type="Self.ImportReceipt" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Users">
+              <PropertyRef Name="UserId" />
+            </Principal>
+            <Dependent Role="ImportReceipts">
+              <PropertyRef Name="CreatedByUserId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ImportReceipts_ApprovedBy">
+          <End Role="Users" Type="Self.User" Multiplicity="0..1" />
+          <End Role="ImportReceipts" Type="Self.ImportReceipt" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Users">
+              <PropertyRef Name="UserId" />
+            </Principal>
+            <Dependent Role="ImportReceipts">
+              <PropertyRef Name="ApprovedByUserId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ImportReceiptDetails_Receipts">
+          <End Role="ImportReceipts" Type="Self.ImportReceipt" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="ImportReceiptDetails" Type="Self.ImportReceiptDetail" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="ImportReceipts">
+              <PropertyRef Name="ReceiptId" />
+            </Principal>
+            <Dependent Role="ImportReceiptDetails">
+              <PropertyRef Name="ReceiptId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ImportReceiptDetails_Products">
+          <End Role="Products" Type="Self.Product" Multiplicity="1" />
+          <End Role="ImportReceiptDetails" Type="Self.ImportReceiptDetail" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Products">
+              <PropertyRef Name="ProductId" />
+            </Principal>
+            <Dependent Role="ImportReceiptDetails">
+              <PropertyRef Name="ProductId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ImportReceiptDetails_Variants">
+          <End Role="ProductVariants" Type="Self.ProductVariant" Multiplicity="0..1" />
+          <End Role="ImportReceiptDetails" Type="Self.ImportReceiptDetail" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="ProductVariants">
+              <PropertyRef Name="VariantId" />
+            </Principal>
+            <Dependent Role="ImportReceiptDetails">
+              <PropertyRef Name="VariantId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
         <EntityContainer Name="ClothingShopDBEntities" annotation:LazyLoadingEnabled="true">
           <EntitySet Name="Categories" EntityType="Self.Category" />
           <EntitySet Name="Coupons" EntityType="Self.Coupon" />
@@ -920,6 +1197,9 @@
           <EntitySet Name="ProductVariants" EntityType="Self.ProductVariant" />
           <EntitySet Name="UserAddresses" EntityType="Self.UserAddress" />
           <EntitySet Name="Users" EntityType="Self.User" />
+          <EntitySet Name="Suppliers" EntityType="Self.Supplier" />
+          <EntitySet Name="ImportReceipts" EntityType="Self.ImportReceipt" />
+          <EntitySet Name="ImportReceiptDetails" EntityType="Self.ImportReceiptDetail" />
           <AssociationSet Name="FK_Categories_Parent" Association="Self.FK_Categories_Parent">
             <End Role="Categories" EntitySet="Categories" />
             <End Role="Categories1" EntitySet="Categories" />
@@ -983,6 +1263,30 @@
           <AssociationSet Name="FK_Favorites_Users" Association="Self.FK_Favorites_Users">
             <End Role="Users" EntitySet="Users" />
             <End Role="Favorites" EntitySet="Favorites" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ImportReceipts_Suppliers" Association="Self.FK_ImportReceipts_Suppliers">
+            <End Role="Suppliers" EntitySet="Suppliers" />
+            <End Role="ImportReceipts" EntitySet="ImportReceipts" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ImportReceipts_CreatedBy" Association="Self.FK_ImportReceipts_CreatedBy">
+            <End Role="Users" EntitySet="Users" />
+            <End Role="ImportReceipts" EntitySet="ImportReceipts" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ImportReceipts_ApprovedBy" Association="Self.FK_ImportReceipts_ApprovedBy">
+            <End Role="Users" EntitySet="Users" />
+            <End Role="ImportReceipts" EntitySet="ImportReceipts" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ImportReceiptDetails_Receipts" Association="Self.FK_ImportReceiptDetails_Receipts">
+            <End Role="ImportReceipts" EntitySet="ImportReceipts" />
+            <End Role="ImportReceiptDetails" EntitySet="ImportReceiptDetails" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ImportReceiptDetails_Products" Association="Self.FK_ImportReceiptDetails_Products">
+            <End Role="Products" EntitySet="Products" />
+            <End Role="ImportReceiptDetails" EntitySet="ImportReceiptDetails" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ImportReceiptDetails_Variants" Association="Self.FK_ImportReceiptDetails_Variants">
+            <End Role="ProductVariants" EntitySet="ProductVariants" />
+            <End Role="ImportReceiptDetails" EntitySet="ImportReceiptDetails" />
           </AssociationSet>
         </EntityContainer>
       </Schema>
@@ -1181,6 +1485,54 @@
                 <ScalarProperty Name="IsActive" ColumnName="IsActive" />
                 <ScalarProperty Name="Role" ColumnName="Role" />
                 <ScalarProperty Name="CreatedAt" ColumnName="CreatedAt" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Suppliers">
+            <EntityTypeMapping TypeName="ClothingShopDBModel.Supplier">
+              <MappingFragment StoreEntitySet="Suppliers">
+                <ScalarProperty Name="SupplierId" ColumnName="SupplierId" />
+                <ScalarProperty Name="Name" ColumnName="Name" />
+                <ScalarProperty Name="TaxCode" ColumnName="TaxCode" />
+                <ScalarProperty Name="ContactName" ColumnName="ContactName" />
+                <ScalarProperty Name="Phone" ColumnName="Phone" />
+                <ScalarProperty Name="Email" ColumnName="Email" />
+                <ScalarProperty Name="Address" ColumnName="Address" />
+                <ScalarProperty Name="IsActive" ColumnName="IsActive" />
+                <ScalarProperty Name="CreatedAt" ColumnName="CreatedAt" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="ImportReceipts">
+            <EntityTypeMapping TypeName="ClothingShopDBModel.ImportReceipt">
+              <MappingFragment StoreEntitySet="ImportReceipts">
+                <ScalarProperty Name="ReceiptId" ColumnName="ReceiptId" />
+                <ScalarProperty Name="ReceiptCode" ColumnName="ReceiptCode" />
+                <ScalarProperty Name="SupplierId" ColumnName="SupplierId" />
+                <ScalarProperty Name="SupplierName" ColumnName="SupplierName" />
+                <ScalarProperty Name="Note" ColumnName="Note" />
+                <ScalarProperty Name="Status" ColumnName="Status" />
+                <ScalarProperty Name="TotalAmount" ColumnName="TotalAmount" />
+                <ScalarProperty Name="PaidAmount" ColumnName="PaidAmount" />
+                <ScalarProperty Name="PayableStatus" ColumnName="PayableStatus" />
+                <ScalarProperty Name="CreatedByUserId" ColumnName="CreatedByUserId" />
+                <ScalarProperty Name="CreatedAt" ColumnName="CreatedAt" />
+                <ScalarProperty Name="ApprovedByUserId" ColumnName="ApprovedByUserId" />
+                <ScalarProperty Name="ApprovedAt" ColumnName="ApprovedAt" />
+                <ScalarProperty Name="RejectReason" ColumnName="RejectReason" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="ImportReceiptDetails">
+            <EntityTypeMapping TypeName="ClothingShopDBModel.ImportReceiptDetail">
+              <MappingFragment StoreEntitySet="ImportReceiptDetails">
+                <ScalarProperty Name="DetailId" ColumnName="DetailId" />
+                <ScalarProperty Name="ReceiptId" ColumnName="ReceiptId" />
+                <ScalarProperty Name="ProductId" ColumnName="ProductId" />
+                <ScalarProperty Name="VariantId" ColumnName="VariantId" />
+                <ScalarProperty Name="Quantity" ColumnName="Quantity" />
+                <ScalarProperty Name="UnitCost" ColumnName="UnitCost" />
+                <ScalarProperty Name="LineTotal" ColumnName="LineTotal" />
               </MappingFragment>
             </EntityTypeMapping>
           </EntitySetMapping>

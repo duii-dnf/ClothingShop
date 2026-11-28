@@ -145,33 +145,39 @@
                                 <div class="invalid-feedback" id="errAddrPhone">Vui lòng nhập số điện thoại.</div>
                             </div>
                             <div class="col-md-4">
-                                <div class="vn-combo-wrap">
-                                    <input type="text" name="Province" id="addrProvince" class="form-control form-control-sm rounded-3 pe-4" placeholder="Tỉnh / TP *" autocomplete="off" />
-                                    <button type="button" class="vn-combo-toggle" data-target="addrMenuProvince" tabindex="-1" aria-label="Mở danh sách Tỉnh / Thành phố" style="top:15px;">
-                                        <i class="bi bi-chevron-down small"></i>
-                                    </button>
-                                    <div class="vn-combo-menu" id="addrMenuProvince" style="top:32px;"></div>
-                                    <div class="invalid-feedback" id="errAddrProvince">Vui lòng chọn hoặc nhập Tỉnh / Thành phố.</div>
+                                <div class="position-relative" data-combo-wrap="true">
+                                    <div class="input-group input-group-sm">
+                                        <input type="text" name="Province" id="addrProvince" class="form-control rounded-start-3" placeholder="Tỉnh / TP *" autocomplete="off" />
+                                        <button type="button" class="btn btn-outline-secondary rounded-end-3" data-combo-toggle="addrMenuProvince" tabindex="-1" aria-label="Mở danh sách Tỉnh / Thành phố">
+                                            <i class="bi bi-chevron-down small"></i>
+                                        </button>
+                                    </div>
+                                    <div class="dropdown-menu w-100 shadow-sm overflow-auto" id="addrMenuProvince"></div>
+                                    <div class="invalid-feedback d-block" id="errAddrProvince"></div>
                                 </div>
                             </div>
                             <div class="col-md-4">
-                                <div class="vn-combo-wrap">
-                                    <input type="text" name="District" id="addrDistrict" class="form-control form-control-sm rounded-3 pe-4" placeholder="Quận / Huyện *" autocomplete="off" />
-                                    <button type="button" class="vn-combo-toggle" data-target="addrMenuDistrict" tabindex="-1" aria-label="Mở danh sách Quận / Huyện" style="top:15px;">
-                                        <i class="bi bi-chevron-down small"></i>
-                                    </button>
-                                    <div class="vn-combo-menu" id="addrMenuDistrict" style="top:32px;"></div>
-                                    <div class="invalid-feedback" id="errAddrDistrict">Vui lòng chọn hoặc nhập Quận / Huyện.</div>
+                                <div class="position-relative" data-combo-wrap="true">
+                                    <div class="input-group input-group-sm">
+                                        <input type="text" name="District" id="addrDistrict" class="form-control rounded-start-3" placeholder="Quận / Huyện *" autocomplete="off" />
+                                        <button type="button" class="btn btn-outline-secondary rounded-end-3" data-combo-toggle="addrMenuDistrict" tabindex="-1" aria-label="Mở danh sách Quận / Huyện">
+                                            <i class="bi bi-chevron-down small"></i>
+                                        </button>
+                                    </div>
+                                    <div class="dropdown-menu w-100 shadow-sm overflow-auto" id="addrMenuDistrict"></div>
+                                    <div class="invalid-feedback d-block" id="errAddrDistrict"></div>
                                 </div>
                             </div>
                             <div class="col-md-4">
-                                <div class="vn-combo-wrap">
-                                    <input type="text" name="Ward" id="addrWard" class="form-control form-control-sm rounded-3 pe-4" placeholder="Phường / Xã *" autocomplete="off" />
-                                    <button type="button" class="vn-combo-toggle" data-target="addrMenuWard" tabindex="-1" aria-label="Mở danh sách Phường / Xã" style="top:15px;">
-                                        <i class="bi bi-chevron-down small"></i>
-                                    </button>
-                                    <div class="vn-combo-menu" id="addrMenuWard" style="top:32px;"></div>
-                                    <div class="invalid-feedback" id="errAddrWard">Vui lòng chọn hoặc nhập Phường / Xã.</div>
+                                <div class="position-relative" data-combo-wrap="true">
+                                    <div class="input-group input-group-sm">
+                                        <input type="text" name="Ward" id="addrWard" class="form-control rounded-start-3" placeholder="Phường / Xã *" autocomplete="off" />
+                                        <button type="button" class="btn btn-outline-secondary rounded-end-3" data-combo-toggle="addrMenuWard" tabindex="-1" aria-label="Mở danh sách Phường / Xã">
+                                            <i class="bi bi-chevron-down small"></i>
+                                        </button>
+                                    </div>
+                                    <div class="dropdown-menu w-100 shadow-sm overflow-auto" id="addrMenuWard"></div>
+                                    <div class="invalid-feedback d-block" id="errAddrWard"></div>
                                 </div>
                             </div>
                             <div class="col-12">
@@ -251,7 +257,7 @@
             }
             function closeAllMenus(exceptMenu) {
                 [menuProvince, menuDistrict, menuWard].forEach(function (m) {
-                    if (m && m !== exceptMenu) m.style.display = 'none';
+                    if (m && m !== exceptMenu) m.classList.remove('show');
                 });
             }
             function renderComboMenu(menu, items, query, onSelect) {
@@ -260,23 +266,23 @@
                 var filtered = q ? items.filter(function (item) { return normalizeVn(item).indexOf(q) !== -1; }) : items;
                 if (filtered.length === 0) {
                     menu.innerHTML = '<div class="px-3 py-2 small text-muted">Không có gợi ý khớp — bạn vẫn có thể tự nhập</div>';
-                    menu.style.display = 'block';
+                    menu.classList.add('show');
                     return;
                 }
                 menu.innerHTML = '';
-                filtered.slice(0, 80).forEach(function (item) {
+                filtered.slice(0, 15).forEach(function (item) {
                     var btn = document.createElement('button');
                     btn.type = 'button';
-                    btn.className = 'vn-combo-item';
+                    btn.className = 'dropdown-item small';
                     btn.textContent = item;
                     btn.addEventListener('mousedown', function (ev) {
                         ev.preventDefault();
                         onSelect(item);
-                        menu.style.display = 'none';
+                        menu.classList.remove('show');
                     });
                     menu.appendChild(btn);
                 });
-                menu.style.display = 'block';
+                menu.classList.add('show');
             }
 
             function getProvinceNames() { return vnData.map(function (p) { return p.n; }); }
@@ -318,14 +324,14 @@
                 validateField('addrWard');
             });
 
-            document.querySelectorAll('#addAddressForm .vn-combo-toggle').forEach(function (btn) {
+            document.querySelectorAll('#addAddressForm [data-combo-toggle]').forEach(function (btn) {
                 btn.addEventListener('click', function (ev) {
                     ev.stopPropagation();
-                    var targetId = btn.getAttribute('data-target');
+                    var targetId = btn.getAttribute('data-combo-toggle');
                     var menu = document.getElementById(targetId);
                     if (!menu) return;
-                    var isOpen = menu.style.display === 'block';
-                    closeAllMenus(null);
+                    var isOpen = menu.classList.contains('show');
+                    [menuProvince, menuDistrict, menuWard].forEach(function (m) { if (m) m.classList.remove('show'); });
                     if (!isOpen) {
                         if (targetId === 'addrMenuProvince') {
                             renderComboMenu(menu, getProvinceNames(), '', function (val) {
@@ -354,7 +360,9 @@
             });
 
             document.addEventListener('click', function (ev) {
-                if (!ev.target.closest('.vn-combo-wrap')) closeAllMenus(null);
+                if (!ev.target.closest('[data-combo-wrap="true"]')) {
+                    [menuProvince, menuDistrict, menuWard].forEach(function (m) { if (m) m.classList.remove('show'); });
+                }
             });
 
             // 2. Form Validation (Client-side đồng bộ Server-side)

@@ -3,21 +3,6 @@
     ViewBag.Title = "Quản lý loại sản phẩm";
 }
 
-<style>
-    .stat-card {
-        transition: transform .25s ease, box-shadow .25s ease;
-    }
-
-        .stat-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 .5rem 1rem rgba(0,0,0,.08) !important;
-        }
-
-    .cat-table th, .cat-table td {
-        vertical-align: middle;
-    }
-</style>
-
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
     <div>
         <h3 class="fw-bold mb-1">Quản lý loại sản phẩm</h3>
@@ -30,7 +15,7 @@
 
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-3">
-        <div class="card border-0 rounded-4 shadow-sm p-3 stat-card h-100">
+        <div class="card border-0 rounded-4 shadow-sm p-3 h-100">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
                     <small class="text-muted d-block">Tổng danh mục</small>
@@ -41,7 +26,7 @@
         </div>
     </div>
     <div class="col-6 col-md-3">
-        <div class="card border-0 rounded-4 shadow-sm p-3 stat-card h-100">
+        <div class="card border-0 rounded-4 shadow-sm p-3 h-100">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
                     <small class="text-muted d-block">Danh mục cha</small>
@@ -52,7 +37,7 @@
         </div>
     </div>
     <div class="col-6 col-md-3">
-        <div class="card border-0 rounded-4 shadow-sm p-3 stat-card h-100">
+        <div class="card border-0 rounded-4 shadow-sm p-3 h-100">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
                     <small class="text-muted d-block">Danh mục con</small>
@@ -63,7 +48,7 @@
         </div>
     </div>
     <div class="col-6 col-md-3">
-        <div class="card border-0 rounded-4 shadow-sm p-3 stat-card h-100">
+        <div class="card border-0 rounded-4 shadow-sm p-3 h-100">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
                     <small class="text-muted d-block">Đang hiển thị</small>
@@ -108,15 +93,15 @@
 
 <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
     <div class="table-responsive">
-        <table class="table table-hover cat-table mb-0">
+        <table class="table table-hover align-middle mb-0">
             <thead class="table-light small text-uppercase text-muted">
                 <tr>
-                    <th class="ps-4" style="width: 75px;">Mã</th>
-                    <th style="width: 30%;">Tên loại sản phẩm</th>
-                    <th style="width: 22%;">Danh mục cha</th>
-                    <th class="text-center" style="width: 110px;">Số SP</th>
-                    <th class="text-center" style="width: 130px;">Trạng thái</th>
-                    <th class="text-end pe-4" style="width: 230px;">Thao tác</th>
+                    <th class="ps-4">Mã</th>
+                    <th>Tên loại sản phẩm</th>
+                    <th>Danh mục cha</th>
+                    <th class="text-center">Số SP</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-end pe-4">Thao tác</th>
                 </tr>
             </thead>
             <tbody>

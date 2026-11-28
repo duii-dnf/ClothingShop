@@ -53,6 +53,24 @@ namespace ClothingShop.Areas.Admin.Controllers
 
             ViewBag.TongSanPham = db.Products.Count(p => p.IsActive);
             ViewBag.TongKhachHang = db.Users.Count(u => u.Role == AppRoles.Customer);
+            ViewBag.TongNhaCungCap = db.Suppliers.Count(s => s.IsActive);
+
+            var imports = db.ImportReceipts.AsQueryable();
+            if (fromDate.HasValue)
+                imports = imports.Where(r => r.CreatedAt >= fromDate.Value);
+            if (toDate.HasValue)
+            {
+                DateTime endImport = toDate.Value.Date.AddDays(1);
+                imports = imports.Where(r => r.CreatedAt < endImport);
+            }
+            ViewBag.PhieuNhapChoDuyet = db.ImportReceipts.Count(r => r.Status == ImportReceiptStatus.Pending);
+            ViewBag.TongChiNhapHang = imports
+                .Where(r => r.Status == ImportReceiptStatus.Approved)
+                .Sum(r => (decimal?)r.TotalAmount) ?? 0m;
+            ViewBag.CongNoNCC = db.ImportReceipts
+                .Where(r => r.Status == ImportReceiptStatus.Approved)
+                .Sum(r => (decimal?)(r.TotalAmount - r.PaidAmount)) ?? 0m;
+
             ViewBag.FromDate = fromDate;
             ViewBag.ToDate = toDate;
 

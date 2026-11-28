@@ -31,4 +31,20 @@ namespace ClothingShop.Models
         public const string COD = "COD";
         public const string BankTransfer = "Chuyển khoản";
     }
+
+    public static class ImportReceiptStatus
+    {
+        public const string Pending = "Pending";
+        public const string Approved = "Approved";
+        public const string Rejected = "Rejected";
+
+        public static readonly string[] All = new[] { Pending, Approved, Rejected };
+    }
+
+    public static class PayableStatuses
+    {
+        public const string Unpaid = "Unpaid";
+        public const string Partial = "Partial";
+        public const string Paid = "Paid";
+    }
 }

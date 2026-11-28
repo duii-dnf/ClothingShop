@@ -1,0 +1,119 @@
+@model IEnumerable<ClothingShop.Models.Supplier>
+@using ClothingShop.Services
+@{
+    ViewBag.Title = "Quản lý nhà cung cấp";
+    var currentUser = SessionHelper.CurrentUser;
+    bool isAdmin = currentUser != null && currentUser.IsAdmin;
+}
+
+<div class="row g-3 mb-4 text-center">
+    <div class="col-md-4">
+        <div class="card border-0 rounded-4 shadow-sm p-3">
+            <small class="text-muted">Tổng nhà cung cấp</small>
+            <strong class="fs-4 fw-bold">@ViewBag.TotalCount</strong>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 rounded-4 shadow-sm p-3">
+            <small class="text-muted">Đang hợp tác</small>
+            <strong class="fs-4 fw-bold text-success">@ViewBag.ActiveCount</strong>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 rounded-4 shadow-sm p-3">
+            <small class="text-muted">Đã ngừng hợp tác</small>
+            <strong class="fs-4 fw-bold text-secondary">@ViewBag.InactiveCount</strong>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <form method="get" class="d-flex flex-wrap gap-2">
+        <input type="text" name="keyword" value="@ViewBag.Keyword" class="form-control form-control-sm rounded-pill px-3 w-auto" placeholder="Tìm tên NCC, liên hệ, SĐT..." />
+        <select name="status" class="form-select form-select-sm rounded-pill w-auto">
+            <option value="">Tất cả trạng thái</option>
+            <option value="active" @(ViewBag.Status == "active" ? "selected" : "")>Đang hợp tác</option>
+            <option value="inactive" @(ViewBag.Status == "inactive" ? "selected" : "")>Ngừng hợp tác</option>
+        </select>
+        <button type="submit" class="btn btn-dark btn-sm rounded-pill px-3">Lọc</button>
+        <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Đặt lại</a>
+    </form>
+    @if (isAdmin)
+    {
+        <a href="@Url.Action("Create")" class="btn btn-dark rounded-pill px-4 fw-semibold">
+            <i class="bi bi-plus-lg me-1"></i>Thêm nhà cung cấp
+        </a>
+    }
+</div>
+
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-uppercase">
+                <tr>
+                    <th class="ps-4">Nhà cung cấp</th>
+                    <th>Người liên hệ</th>
+                    <th>Điện thoại / Email</th>
+                    <th class="text-center">Số phiếu nhập</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-end pe-4">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">Chưa có nhà cung cấp nào phù hợp.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var s in Model)
+                    {
+                        <tr>
+                            <td class="ps-4">
+                                <div class="fw-bold">@s.Name</div>
+                                @if (!string.IsNullOrEmpty(s.TaxCode))
+                                {
+                                    <small class="text-muted">MST: @s.TaxCode</small>
+                                }
+                            </td>
+                            <td class="small">@(string.IsNullOrEmpty(s.ContactName) ? "-" : s.ContactName)</td>
+                            <td class="small">
+                                <div>@(string.IsNullOrEmpty(s.Phone) ? "-" : s.Phone)</div>
+                                <span class="text-muted">@s.Email</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-light text-dark border rounded-pill px-3">@(s.ImportReceipts != null ? s.ImportReceipts.Count : 0)</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge @(s.IsActive ? "bg-success" : "bg-secondary") rounded-pill px-3">
+                                    @(s.IsActive ? "Đang hợp tác" : "Ngừng hợp tác")
+                                </span>
+                            </td>
+                            <td class="text-end pe-4 text-nowrap">
+                                <a href="@Url.Action("Details", new { id = s.SupplierId })" class="btn btn-outline-secondary btn-sm rounded-pill">Chi tiết</a>
+                                @if (isAdmin)
+                                {
+                                    <a href="@Url.Action("Edit", new { id = s.SupplierId })" class="btn btn-outline-primary btn-sm rounded-pill">Sửa</a>
+                                    using (Html.BeginForm("ToggleActive", "Supplier", new { id = s.SupplierId }, FormMethod.Post, new { @class = "d-inline" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn @(s.IsActive ? "btn-outline-warning" : "btn-outline-success") btn-sm rounded-pill">
+                                            @(s.IsActive ? "Ngừng" : "Khôi phục")
+                                        </button>
+                                    }
+                                    using (Html.BeginForm("Delete", "Supplier", new { id = s.SupplierId }, FormMethod.Post, new { @class = "d-inline" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill" onclick="return confirm('Xóa nhà cung cấp này?');">Xóa</button>
+                                    }
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

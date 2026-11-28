@@ -1,0 +1,151 @@
+@using ClothingShop.Models
+@{
+    ViewBag.Title = "Lập phiếu nhập kho";
+    var variants = ViewBag.Variants as List<ProductVariant> ?? new List<ProductVariant>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-0">Lập phiếu nhập kho mới</h3>
+        <small class="text-muted">Nhân viên hoặc Admin lập phiếu nhập; sau khi Admin duyệt, hệ thống tự động cộng tồn kho và ghi lịch sử kho.</small>
+    </div>
+    <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại danh sách</a>
+</div>
+
+<div class="card border-0 rounded-4 shadow-sm">
+    <div class="card-body p-4">
+        @using (Html.BeginForm("Create", "ImportReceipt", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            @Html.ValidationSummary(false, "", new { @class = "alert alert-danger py-2 small" })
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Nhà cung cấp (Đang hợp tác) <span class="text-danger">*</span></label>
+                    @Html.DropDownList("supplierId", ViewBag.Suppliers as SelectList, "-- Chọn nhà cung cấp --", new { @class = "form-select", required = "required" })
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Ghi chú phiếu nhập</label>
+                    <input type="text" name="note" value="@ViewBag.Note" class="form-control" placeholder="VD: Nhập bổ sung lô hàng cuối tháng..." />
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Danh sách sản phẩm nhập kho</h6>
+                <button type="button" id="btnAddImportRow" class="btn btn-outline-dark btn-sm rounded-pill px-3">
+                    <i class="bi bi-plus-circle me-1"></i>Thêm dòng sản phẩm
+                </button>
+            </div>
+
+            <div class="table-responsive mb-3">
+                <table class="table align-middle table-bordered mb-0">
+                    <thead class="table-light small text-uppercase">
+                        <tr>
+                            <th>Sản phẩm / Biến thể (Size - Màu - Tồn)</th>
+                            <th class="text-center">Số lượng nhập</th>
+                            <th class="text-end">Đơn giá nhập (VNĐ)</th>
+                            <th class="text-end">Thành tiền</th>
+                            <th class="text-center">Xóa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="importRowsBody">
+                        <tr class="import-row">
+                            <td>
+                                <select name="variantIds" class="form-select form-select-sm" required>
+                                    <option value="">-- Chọn sản phẩm &amp; biến thể --</option>
+                                    @foreach (var v in variants)
+                                    {
+                                        string sz = v.ProductSize != null ? v.ProductSize.Name : "Freesize";
+                                        string cl = v.ProductColor != null ? v.ProductColor.Name : "Mặc định";
+                                        <option value="@v.VariantId">[@v.SKU] @v.Product.Name (@sz - @cl | Tồn: @v.Stock)</option>
+                                    }
+                                </select>
+                            </td>
+                            <td>
+                                <input type="number" name="quantities" value="10" min="1" class="form-control form-control-sm text-center import-qty" required />
+                            </td>
+                            <td>
+                                <input type="number" name="unitCosts" value="150000" min="0" step="1000" class="form-control form-control-sm text-end import-cost" required />
+                            </td>
+                            <td class="text-end fw-semibold text-danger import-line-total">1.500.000₫</td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-outline-danger btn-sm rounded-pill btn-remove-row">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr class="fw-bold">
+                            <td colspan="3" class="text-end">Tổng giá trị phiếu nhập:</td>
+                            <td class="text-end text-danger fs-5" id="importGrandTotal">1.500.000₫</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-dark rounded-pill px-4 fw-semibold">
+                    <i class="bi bi-check2-circle me-1"></i>Tạo phiếu nhập (Chờ duyệt)
+                </button>
+                <a href="@Url.Action("Index")" class="btn btn-outline-secondary rounded-pill px-4">Hủy</a>
+            </div>
+        }
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var tbody = document.getElementById('importRowsBody');
+            var btnAdd = document.getElementById('btnAddImportRow');
+            var grandTotalEl = document.getElementById('importGrandTotal');
+
+            function formatVnd(n) {
+                return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '₫';
+            }
+
+            function recalc() {
+                var total = 0;
+                var rows = tbody.querySelectorAll('.import-row');
+                rows.forEach(function (row) {
+                    var qty = Number(row.querySelector('.import-qty').value) || 0;
+                    var cost = Number(row.querySelector('.import-cost').value) || 0;
+                    var line = Math.max(0, qty) * Math.max(0, cost);
+                    row.querySelector('.import-line-total').textContent = formatVnd(line);
+                    total += line;
+                });
+                if (grandTotalEl) grandTotalEl.textContent = formatVnd(total);
+            }
+
+            function bindRow(row) {
+                row.querySelector('.import-qty').addEventListener('input', recalc);
+                row.querySelector('.import-cost').addEventListener('input', recalc);
+                row.querySelector('.btn-remove-row').addEventListener('click', function () {
+                    if (tbody.querySelectorAll('.import-row').length > 1) {
+                        row.remove();
+                        recalc();
+                    }
+                });
+            }
+
+            tbody.querySelectorAll('.import-row').forEach(bindRow);
+
+            if (btnAdd) {
+                btnAdd.addEventListener('click', function () {
+                    var firstRow = tbody.querySelector('.import-row');
+                    var clone = firstRow.cloneNode(true);
+                    clone.querySelector('select').selectedIndex = 0;
+                    clone.querySelector('.import-qty').value = '10';
+                    clone.querySelector('.import-cost').value = '150000';
+                    tbody.appendChild(clone);
+                    bindRow(clone);
+                    recalc();
+                });
+            }
+
+            recalc();
+        });
+    </script>
+}

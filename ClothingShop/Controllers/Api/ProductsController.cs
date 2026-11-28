@@ -36,6 +36,14 @@ namespace ClothingShop.Controllers.Api
         {
             if (product == null || string.IsNullOrWhiteSpace(product.Name))
                 return BadRequest("Dữ liệu sản phẩm không hợp lệ.");
+            if (product.Price <= 0)
+                return BadRequest("Giá sản phẩm phải lớn hơn 0.");
+            if (product.DiscountPrice.HasValue && (product.DiscountPrice.Value <= 0 || product.DiscountPrice.Value >= product.Price))
+                return BadRequest("Giá khuyến mãi phải lớn hơn 0 và nhỏ hơn giá gốc.");
+            if (product.Stock < 0)
+                return BadRequest("Tồn kho không được âm.");
+            if (!db.Categories.Any(c => c.CategoryId == product.CategoryId))
+                return BadRequest("Danh mục sản phẩm không tồn tại.");
 
             if (string.IsNullOrWhiteSpace(product.ImageUrl))
                 product.ImageUrl = "default.jpg";
@@ -52,6 +60,14 @@ namespace ClothingShop.Controllers.Api
         {
             if (product == null || string.IsNullOrWhiteSpace(product.Name))
                 return BadRequest("Dữ liệu sản phẩm không hợp lệ.");
+            if (product.Price <= 0)
+                return BadRequest("Giá sản phẩm phải lớn hơn 0.");
+            if (product.DiscountPrice.HasValue && (product.DiscountPrice.Value <= 0 || product.DiscountPrice.Value >= product.Price))
+                return BadRequest("Giá khuyến mãi phải lớn hơn 0 và nhỏ hơn giá gốc.");
+            if (product.Stock < 0)
+                return BadRequest("Tồn kho không được âm.");
+            if (!db.Categories.Any(c => c.CategoryId == product.CategoryId))
+                return BadRequest("Danh mục sản phẩm không tồn tại.");
 
             var existing = db.Products.Find(id);
             if (existing == null) return NotFound();
@@ -88,6 +104,8 @@ namespace ClothingShop.Controllers.Api
 
             if (db.OrderDetails.Any(d => d.ProductId == id))
                 return Content(HttpStatusCode.Conflict, "Sản phẩm đã có trong đơn hàng, không thể xóa.");
+            if (db.ImportReceiptDetails.Any(d => d.ProductId == id))
+                return Content(HttpStatusCode.Conflict, "Sản phẩm đã có trong phiếu nhập kho, không thể xóa.");
 
             product.ProductStyles.Clear();
             db.Favorites.RemoveRange(product.Favorites.ToList());

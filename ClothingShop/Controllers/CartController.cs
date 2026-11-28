@@ -107,6 +107,38 @@ namespace ClothingShop.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Update(string itemKey, int quantity)
         {
+            var cartItem = _cartService.GetCart().FirstOrDefault(x => x.ItemKey == itemKey);
+            if (cartItem != null && quantity > 0)
+            {
+                int liveStock = cartItem.MaxStock;
+                if (cartItem.ProductVariantId.HasValue)
+                {
+                    var v = db.ProductVariants.Find(cartItem.ProductVariantId.Value);
+                    if (v != null && v.IsActive) liveStock = v.Stock;
+                }
+                else
+                {
+                    var p = db.Products.Find(cartItem.ProductId);
+                    if (p != null && p.IsActive) liveStock = p.Stock;
+                }
+                cartItem.MaxStock = liveStock;
+                if (liveStock <= 0)
+                {
+                    _cartService.RemoveItem(itemKey);
+                    Session["CartCount"] = _cartService.GetCartCount();
+                    TempData["Error"] = $"Sản phẩm \"{cartItem.ProductName}\" đã hết hàng và được gỡ khỏi giỏ.";
+                    return RedirectToAction("Index");
+                }
+                if (quantity > liveStock)
+                {
+                    quantity = liveStock;
+                    TempData["Error"] = $"Số lượng vượt tồn kho, đã tự động điều chỉnh về tối đa {liveStock} sản phẩm.";
+                    _cartService.UpdateQuantity(itemKey, quantity);
+                    Session["CartCount"] = _cartService.GetCartCount();
+                    return RedirectToAction("Index");
+                }
+            }
+
             _cartService.UpdateQuantity(itemKey, quantity);
             Session["CartCount"] = _cartService.GetCartCount();
             TempData["Success"] = "Đã cập nhật giỏ hàng.";

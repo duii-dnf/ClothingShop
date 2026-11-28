@@ -38,38 +38,29 @@
      data-subtotal="@((long)subTotal)"
      data-shipping="@((long)shippingFee)">
 
-    <!-- Checkout Progress Bar -->
-    <div class="mb-5">
-        <div class="d-flex align-items-center justify-content-center" style="max-width:520px;margin:0 auto;">
-            <!-- Step 1 -->
-            <div class="text-center flex-shrink-0">
-                <div class="rounded-circle d-inline-flex align-items-center justify-content-center bg-success text-white fw-bold" style="width:38px;height:38px;">
-                    <i class="bi bi-check2 fs-6"></i>
+    <!-- Thanh tiến trình đặt hàng (thuần Bootstrap 5) -->
+    <div class="row justify-content-center mb-4">
+        <div class="col-md-8 col-lg-6">
+            <div class="d-flex align-items-center justify-content-between text-center">
+                <div>
+                    <span class="badge rounded-pill bg-success px-3 py-2"><i class="bi bi-check2"></i></span>
+                    <div class="small fw-semibold text-success mt-1">Giỏ hàng</div>
                 </div>
-                <div class="small fw-semibold text-success mt-1">Giỏ hàng</div>
-            </div>
-            <!-- Line -->
-            <div class="flex-grow-1 mx-2" style="height:3px;background:linear-gradient(to right,#198754,#0a0a0a);border-radius:2px;"></div>
-            <!-- Step 2 -->
-            <div class="text-center flex-shrink-0">
-                <div class="rounded-circle d-inline-flex align-items-center justify-content-center bg-obsidian text-white fw-bold border border-dark" style="width:38px;height:38px;">
-                    2
+                <div class="flex-grow-1 border-top border-2 border-success mx-3 mb-3"></div>
+                <div>
+                    <span class="badge rounded-pill bg-dark px-3 py-2">2</span>
+                    <div class="small fw-semibold text-dark mt-1">Đặt hàng</div>
                 </div>
-                <div class="small fw-semibold mt-1">Đặt hàng</div>
-            </div>
-            <!-- Line -->
-            <div class="flex-grow-1 mx-2" style="height:3px;background:#dee2e6;border-radius:2px;"></div>
-            <!-- Step 3 -->
-            <div class="text-center flex-shrink-0">
-                <div class="rounded-circle d-inline-flex align-items-center justify-content-center bg-light text-muted border" style="width:38px;height:38px;">
-                    3
+                <div class="flex-grow-1 border-top border-2 mx-3 mb-3"></div>
+                <div>
+                    <span class="badge rounded-pill bg-light text-muted border px-3 py-2">3</span>
+                    <div class="small text-muted mt-1">Hoàn tất</div>
                 </div>
-                <div class="small text-muted mt-1">Hoàn tất</div>
             </div>
         </div>
     </div>
 
-    <h3 class="font-display fw-bold mb-4"><i class="bi bi-credit-card me-2"></i>Xác nhận thông tin đặt hàng</h3>
+    <h3 class="fw-bold mb-4"><i class="bi bi-credit-card me-2"></i>Xác nhận thông tin đặt hàng</h3>
 
     @using (Html.BeginForm("Checkout", "Order", FormMethod.Post, new { novalidate = "novalidate", id = "checkoutForm" }))
     {
@@ -104,7 +95,7 @@
                                         <strong>@addr.ReceiverName</strong> &bull; @addr.ReceiverPhone
                                         @if (addr.IsDefault)
                                         {
-                                            <span class="badge bg-obsidian rounded-pill ms-1">Mặc định</span>
+                                            <span class="badge bg-dark rounded-pill ms-1">Mặc định</span>
                                         }
                                         <div class="small text-muted mt-1">
                                             @string.Join(", ", new[] { addr.DetailAddress, addr.Ward, addr.District, addr.Province }.Where(s => !string.IsNullOrWhiteSpace(s)))
@@ -141,37 +132,43 @@
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold small" for="inpProvince">Tỉnh / Thành phố <span class="text-danger">*</span></label>
-                                <div class="vn-combo-wrap">
-                                    @Html.TextBoxFor(m => m.Province, new { @class = "form-control rounded-3 pe-5", placeholder = "Chọn hoặc nhập Tỉnh/TP", id = "inpProvince", autocomplete = "off" })
-                                    <button type="button" class="vn-combo-toggle" data-target="menuProvince" tabindex="-1" aria-label="Mở danh sách Tỉnh / Thành phố">
-                                        <i class="bi bi-chevron-down small"></i>
-                                    </button>
-                                    <div class="vn-combo-menu" id="menuProvince"></div>
-                                    <div class="invalid-feedback" id="errProvince">Vui lòng chọn hoặc nhập Tỉnh / Thành phố.</div>
+                                <div class="position-relative" data-combo-wrap="true">
+                                    <div class="input-group">
+                                        @Html.TextBoxFor(m => m.Province, new { @class = "form-control", placeholder = "Chọn hoặc nhập Tỉnh/TP", id = "inpProvince", autocomplete = "off" })
+                                        <button type="button" class="btn btn-outline-secondary" data-combo-toggle="menuProvince" tabindex="-1" aria-label="Mở danh sách Tỉnh / Thành phố">
+                                            <i class="bi bi-chevron-down small"></i>
+                                        </button>
+                                    </div>
+                                    <div class="dropdown-menu w-100 shadow-sm mt-1" id="menuProvince"></div>
+                                    <div class="invalid-feedback d-block d-none" id="errProvince">Vui lòng chọn hoặc nhập Tỉnh / Thành phố.</div>
                                 </div>
                                 @Html.ValidationMessageFor(m => m.Province, "", new { @class = "text-danger small" })
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold small" for="inpDistrict">Quận / Huyện <span class="text-danger">*</span></label>
-                                <div class="vn-combo-wrap">
-                                    @Html.TextBoxFor(m => m.District, new { @class = "form-control rounded-3 pe-5", placeholder = "Chọn hoặc nhập Quận/Huyện", id = "inpDistrict", autocomplete = "off" })
-                                    <button type="button" class="vn-combo-toggle" data-target="menuDistrict" tabindex="-1" aria-label="Mở danh sách Quận / Huyện">
-                                        <i class="bi bi-chevron-down small"></i>
-                                    </button>
-                                    <div class="vn-combo-menu" id="menuDistrict"></div>
-                                    <div class="invalid-feedback" id="errDistrict">Vui lòng chọn hoặc nhập Quận / Huyện.</div>
+                                <div class="position-relative" data-combo-wrap="true">
+                                    <div class="input-group">
+                                        @Html.TextBoxFor(m => m.District, new { @class = "form-control", placeholder = "Chọn hoặc nhập Quận/Huyện", id = "inpDistrict", autocomplete = "off" })
+                                        <button type="button" class="btn btn-outline-secondary" data-combo-toggle="menuDistrict" tabindex="-1" aria-label="Mở danh sách Quận / Huyện">
+                                            <i class="bi bi-chevron-down small"></i>
+                                        </button>
+                                    </div>
+                                    <div class="dropdown-menu w-100 shadow-sm mt-1" id="menuDistrict"></div>
+                                    <div class="invalid-feedback d-block d-none" id="errDistrict">Vui lòng chọn hoặc nhập Quận / Huyện.</div>
                                 </div>
                                 @Html.ValidationMessageFor(m => m.District, "", new { @class = "text-danger small" })
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold small" for="inpWard">Phường / Xã <span class="text-danger">*</span></label>
-                                <div class="vn-combo-wrap">
-                                    @Html.TextBoxFor(m => m.Ward, new { @class = "form-control rounded-3 pe-5", placeholder = "Chọn hoặc nhập Phường/Xã", id = "inpWard", autocomplete = "off" })
-                                    <button type="button" class="vn-combo-toggle" data-target="menuWard" tabindex="-1" aria-label="Mở danh sách Phường / Xã">
-                                        <i class="bi bi-chevron-down small"></i>
-                                    </button>
-                                    <div class="vn-combo-menu" id="menuWard"></div>
-                                    <div class="invalid-feedback" id="errWard">Vui lòng chọn hoặc nhập Phường / Xã.</div>
+                                <div class="position-relative" data-combo-wrap="true">
+                                    <div class="input-group">
+                                        @Html.TextBoxFor(m => m.Ward, new { @class = "form-control", placeholder = "Chọn hoặc nhập Phường/Xã", id = "inpWard", autocomplete = "off" })
+                                        <button type="button" class="btn btn-outline-secondary" data-combo-toggle="menuWard" tabindex="-1" aria-label="Mở danh sách Phường / Xã">
+                                            <i class="bi bi-chevron-down small"></i>
+                                        </button>
+                                    </div>
+                                    <div class="dropdown-menu w-100 shadow-sm mt-1" id="menuWard"></div>
+                                    <div class="invalid-feedback d-block d-none" id="errWard">Vui lòng chọn hoặc nhập Phường / Xã.</div>
                                 </div>
                                 @Html.ValidationMessageFor(m => m.Ward, "", new { @class = "text-danger small" })
                             </div>
@@ -202,7 +199,7 @@
                     </div>
                     <div class="card-body p-4 d-flex flex-column gap-3">
                         <!-- Lựa chọn 1: COD -->
-                        <label id="cardCOD" class="payment-option-card border rounded-3 p-3 @(!isBankSelected ? "active" : "")" for="pmCOD">
+                        <label id="cardCOD" class="border rounded-3 p-3 @(!isBankSelected ? "border-dark border-2 bg-light" : "bg-white")" for="pmCOD" role="button">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div class="form-check mb-0">
                                     <input class="form-check-input" type="radio" name="PaymentMethod" id="pmCOD" value="@PaymentMethods.COD"
@@ -217,8 +214,8 @@
                         </label>
 
                         <!-- Lựa chọn 2: Chuyển khoản ngân hàng -->
-                        <div id="cardBank" class="payment-option-card border rounded-3 p-3 @(isBankSelected ? "active" : "")">
-                            <label class="d-flex justify-content-between align-items-center w-100" for="pmBank" style="cursor: pointer;">
+                        <div id="cardBank" class="border rounded-3 p-3 @(isBankSelected ? "border-dark border-2 bg-light" : "bg-white")">
+                            <label class="d-flex justify-content-between align-items-center w-100" for="pmBank" role="button">
                                 <div class="form-check mb-0">
                                     <input class="form-check-input" type="radio" name="PaymentMethod" id="pmBank" value="@PaymentMethods.BankTransfer"
                                            @(isBankSelected ? "checked" : "") />
@@ -235,14 +232,14 @@
                                             <img id="bankQrImg"
                                                  src="https://img.vietqr.io/image/VCB-0123456789-compact2.png?amount=@((long)total)&addInfo=CLOTHINGSHOP%20@(Uri.EscapeDataString(Model.Phone ?? ""))&accountName=CLOTHINGSHOP%20VN"
                                                  alt="Mã QR chuyển khoản Vietcombank"
+                                                 width="150"
                                                  class="img-fluid rounded-2"
-                                                 style="max-width: 150px;"
-                                                 onerror="this.parentElement.style.display='none';" />
+                                                 onerror="this.parentElement.classList.add('d-none');" />
                                         </div>
-                                        <div class="text-muted mt-1" style="font-size: 0.72rem;">Quét bằng app ngân hàng</div>
+                                        <div class="text-muted small mt-1">Quét bằng app ngân hàng</div>
                                     </div>
                                     <div class="col-sm-8">
-                                        <div class="bg-light rounded-3 p-3 small">
+                                        <div class="bg-white border rounded-3 p-3 small">
                                             <div class="d-flex justify-content-between mb-2">
                                                 <span class="text-muted">Ngân hàng:</span>
                                                 <strong class="text-dark">Vietcombank (VCB)</strong>
@@ -251,7 +248,7 @@
                                                 <span class="text-muted">Số tài khoản:</span>
                                                 <span class="d-flex align-items-center gap-2">
                                                     <strong id="bankAccountNumber" class="text-dark">0123456789</strong>
-                                                    <button type="button" id="btnCopyStk" class="btn btn-outline-dark btn-sm py-0 px-2" style="font-size: 0.72rem;">
+                                                    <button type="button" id="btnCopyStk" class="btn btn-outline-dark btn-sm py-0 px-2">
                                                         Sao chép
                                                     </button>
                                                 </span>
@@ -284,10 +281,10 @@
                 </div>
             </div>
 
-            <!-- CỘT PHẢI: Tóm tắt đơn hàng (cuộn theo nhưng luôn nằm dưới Header) -->
+            <!-- CỘT PHẢI: Tóm tắt đơn hàng -->
             <div class="col-lg-5">
-                <div class="card border-0 rounded-4 shadow-sm overflow-hidden checkout-summary-sticky">
-                    <div class="card-header bg-obsidian text-white fw-bold py-3">
+                <div class="card border-0 rounded-4 shadow-sm overflow-hidden sticky-top">
+                    <div class="card-header bg-dark text-white fw-bold py-3">
                         Đơn hàng của bạn (@cartItems.Sum(x => x.Quantity) sản phẩm)
                     </div>
                     <div class="card-body p-4">
@@ -308,7 +305,7 @@
                         <div class="mb-3">
                             @Html.HiddenFor(m => m.CouponCode, new { id = "couponInput" })
 
-                            <div class="d-flex justify-content-between align-items-center border rounded-3 p-3 bg-light voucher-trigger-box"
+                            <div class="d-flex justify-content-between align-items-center border rounded-3 p-3 bg-light"
                                  role="button"
                                  tabindex="0"
                                  data-bs-toggle="modal"
@@ -327,7 +324,7 @@
 
                             @Html.ValidationMessageFor(m => m.CouponCode, "", new { @class = "text-danger small d-block mt-1" })
 
-                            <div id="appliedVoucherNotice" class="d-none mt-2 px-2 py-1 rounded bg-success-subtle text-success small d-flex justify-content-between align-items-center">
+                            <div id="appliedVoucherNotice" class="d-none mt-2 px-3 py-2 rounded bg-success bg-opacity-10 text-success border border-success small d-flex justify-content-between align-items-center">
                                 <span id="appliedVoucherText"></span>
                                 <button type="button" id="btnRemoveVoucher" class="btn btn-link btn-sm text-danger p-0 text-decoration-none fw-semibold">Gỡ mã</button>
                             </div>
@@ -356,7 +353,7 @@
                             <div id="discountRow" class="d-flex justify-content-between align-items-center small mb-2 d-none">
                                 <span class="text-muted">
                                     Voucher giảm giá
-                                    <span id="appliedCouponBadge" class="badge bg-danger-subtle text-danger border border-danger-subtle ms-1"></span>
+                                    <span id="appliedCouponBadge" class="badge bg-danger bg-opacity-10 text-danger border border-danger ms-1"></span>
                                 </span>
                                 <span id="discountAmountText" class="text-danger fw-semibold">-0₫</span>
                             </div>
@@ -365,7 +362,7 @@
 
                             <div class="d-flex justify-content-between fs-5 fw-bold mb-4">
                                 <span>Tổng thanh toán:</span>
-                                <span id="finalTotalText" class="text-danger font-display">@PriceFormatter.Vnd(total)</span>
+                                <span id="finalTotalText" class="text-danger">@PriceFormatter.Vnd(total)</span>
                             </div>
                         </div>
 
@@ -390,7 +387,7 @@
         <div class="modal-content border-0 rounded-4 shadow">
             <div class="modal-header border-bottom">
                 <h5 class="modal-title fw-bold" id="voucherModalLabel">
-                    <i class="bi bi-ticket-perforated-fill text-danger me-2"></i>Chọn ClothingShop Voucher
+                    <i class="bi bi-ticket-perforated-fill text-danger me-2"></i>Chọn AURELIA Voucher
                 </h5>
                 <button type="button" id="btnCloseVoucherModal" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
             </div>
@@ -420,37 +417,38 @@
                             if (discount > subTotal) { discount = subTotal; }
                             int usedPct = c.UsageLimit > 0 ? Math.Min(100, (int)Math.Round(c.UsedCount * 100.0 / c.UsageLimit)) : 0;
 
-                            <div class="voucher-card"
+                            <div class="card border rounded-3 overflow-hidden"
+                                 role="button"
+                                 data-coupon-card="true"
                                  data-usable="true"
                                  data-code="@c.Code.ToUpper()"
                                  data-percent="@c.DiscountPercent"
                                  data-discount="@((long)discount)"
                                  data-reason="">
-                                @if (c.CouponId == bestCouponId)
-                                {
-                                    <span class="voucher-best-tag">Lựa chọn tốt nhất</span>
-                                }
-                                <div class="voucher-stub">
-                                    <div class="voucher-stub__percent">-@c.DiscountPercent%</div>
-                                    <div class="voucher-stub__label">VOUCHER</div>
-                                </div>
-                                <div class="voucher-body">
-                                    <div class="pe-2">
-                                        <div class="fw-bold text-dark">
-                                            Giảm @c.DiscountPercent%
-                                            <span class="badge bg-light text-dark border ms-1">@c.Code</span>
-                                        </div>
-                                        <div class="small text-secondary">
-                                            Đơn tối thiểu @PriceFormatter.Vnd(c.MinOrder) &bull; Giảm <strong class="text-danger">@PriceFormatter.Vnd(discount)</strong>
-                                        </div>
-                                        <div class="progress my-1" style="height: 4px;">
-                                            <div class="progress-bar bg-danger" style="width: @usedPct%;"></div>
-                                        </div>
-                                        <div class="text-muted" style="font-size: 0.72rem;">
-                                            Đã dùng @usedPct% &bull; HSD: @c.EndDate.ToString("dd/MM/yyyy")
-                                        </div>
+                                <div class="row g-0 align-items-stretch">
+                                    <div class="col-3 bg-danger text-white d-flex flex-column align-items-center justify-content-center p-2 text-center">
+                                        <div class="fs-5 fw-bold lh-1">-@c.DiscountPercent%</div>
+                                        <div class="small text-uppercase mt-1">VOUCHER</div>
                                     </div>
-                                    <div class="voucher-radio"></div>
+                                    <div class="col-9 p-3 d-flex align-items-center justify-content-between gap-2 bg-white">
+                                        <div>
+                                            @if (c.CouponId == bestCouponId)
+                                            {
+                                                <span class="badge bg-danger mb-1">Lựa chọn tốt nhất</span>
+                                            }
+                                            <div class="fw-bold text-dark">
+                                                Giảm @c.DiscountPercent%
+                                                <span class="badge bg-light text-dark border ms-1">@c.Code</span>
+                                            </div>
+                                            <div class="small text-secondary">
+                                                Đơn tối thiểu @PriceFormatter.Vnd(c.MinOrder) &bull; Giảm <strong class="text-danger">@PriceFormatter.Vnd(discount)</strong>
+                                            </div>
+                                            <div class="small text-muted mt-1">
+                                                Đã dùng @usedPct% (@c.UsedCount/@c.UsageLimit) &bull; HSD: @c.EndDate.ToString("dd/MM/yyyy")
+                                            </div>
+                                        </div>
+                                        <span data-coupon-radio="true" class="badge rounded-pill border text-secondary px-2 py-1 flex-shrink-0">Chọn</span>
+                                    </div>
                                 </div>
                             </div>
                         }
@@ -489,30 +487,27 @@
                                 reason = "Đơn hàng chưa thỏa điều kiện áp dụng mã này.";
                             }
 
-                            <div class="border rounded-3 overflow-hidden bg-white">
-                                <div class="voucher-card disabled border-0 rounded-0"
-                                     data-usable="false"
-                                     data-code="@c.Code.ToUpper()"
-                                     data-percent="@c.DiscountPercent"
-                                     data-discount="0"
-                                     data-reason="@reason">
-                                    <div class="voucher-stub">
-                                        <div class="voucher-stub__percent">-@c.DiscountPercent%</div>
-                                        <div class="voucher-stub__label">KHÔNG KHẢ DỤNG</div>
+                            <div class="card border rounded-3 overflow-hidden opacity-75"
+                                 data-coupon-card="true"
+                                 data-usable="false"
+                                 data-code="@c.Code.ToUpper()"
+                                 data-percent="@c.DiscountPercent"
+                                 data-discount="0"
+                                 data-reason="@reason">
+                                <div class="row g-0 align-items-stretch">
+                                    <div class="col-3 bg-secondary text-white d-flex flex-column align-items-center justify-content-center p-2 text-center">
+                                        <div class="fs-5 fw-bold lh-1">-@c.DiscountPercent%</div>
+                                        <div class="small mt-1">Không dùng</div>
                                     </div>
-                                    <div class="voucher-body">
-                                        <div>
-                                            <div class="fw-bold text-secondary">
-                                                Giảm @c.DiscountPercent%
-                                                <span class="badge bg-light text-secondary border ms-1">@c.Code</span>
-                                            </div>
-                                            <div class="small text-muted">Đơn tối thiểu @PriceFormatter.Vnd(c.MinOrder)</div>
-                                            <div class="text-muted" style="font-size: 0.72rem;">HSD: @c.EndDate.ToString("dd/MM/yyyy")</div>
+                                    <div class="col-9 p-3 bg-light">
+                                        <div class="fw-bold text-secondary">
+                                            Giảm @c.DiscountPercent%
+                                            <span class="badge bg-white text-secondary border ms-1">@c.Code</span>
                                         </div>
-                                        <div class="voucher-radio"></div>
+                                        <div class="small text-muted">Đơn tối thiểu @PriceFormatter.Vnd(c.MinOrder) &bull; HSD: @c.EndDate.ToString("dd/MM/yyyy")</div>
                                     </div>
                                 </div>
-                                <div class="voucher-reason">
+                                <div class="bg-danger bg-opacity-10 text-danger small px-3 py-2 border-top">
                                     <i class="bi bi-exclamation-circle me-1"></i>@reason
                                 </div>
                             </div>
@@ -533,490 +528,339 @@
     </div>
 </div>
 
-<style>
-    /* Cuộn theo trang nhưng luôn nằm dưới gạch Header và không đè lên Header/Dropdown */
-    @@media (min-width: 992px) {
-        .checkout-summary-sticky {
-            position: sticky;
-            top: 96px;
-            z-index: 10;
-        }
-    }
-
-    .payment-option-card {
-        transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
-        background-color: #ffffff;
-    }
-
-        .payment-option-card.active {
-            border-color: #18181b !important;
-            background-color: #fafafa;
-            box-shadow: 0 0 0 1px #18181b;
-        }
-
-    .voucher-trigger-box {
-        cursor: pointer;
-        transition: border-color 0.2s, background-color 0.2s;
-    }
-
-        .voucher-trigger-box:hover {
-            border-color: #18181b !important;
-            background-color: #ffffff !important;
-        }
-
-    .voucher-pill-active {
-        border: 1px dashed #198754;
-        color: #198754;
-        background: #f0fdf4;
-        padding: 2px 8px;
-        border-radius: 4px;
-        font-weight: 600;
-        font-size: 0.8rem;
-    }
-
-    .voucher-card {
-        display: flex;
-        background: #fff;
-        border: 1px solid #e5e7eb;
-        border-radius: 10px;
-        overflow: hidden;
-        position: relative;
-        transition: border-color 0.15s, box-shadow 0.15s;
-        cursor: pointer;
-    }
-
-        .voucher-card:hover {
-            border-color: #dc3545;
-        }
-
-        .voucher-card.selected {
-            border-color: #dc3545;
-            box-shadow: 0 0 0 1px #dc3545;
-            background: #fffafa;
-        }
-
-    .voucher-stub {
-        width: 94px;
-        min-width: 94px;
-        background: linear-gradient(135deg, #ee4d2d, #c81e1e);
-        color: #fff;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: 10px 6px;
-        text-align: center;
-        border-right: 2px dashed rgba(255, 255, 255, 0.55);
-    }
-
-    .voucher-stub__percent {
-        font-size: 1.3rem;
-        font-weight: 700;
-        line-height: 1.1;
-    }
-
-    .voucher-stub__label {
-        font-size: 0.65rem;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
-        opacity: 0.9;
-        margin-top: 3px;
-    }
-
-    .voucher-body {
-        flex: 1;
-        padding: 10px 12px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-    }
-
-    .voucher-best-tag {
-        position: absolute;
-        top: 0;
-        right: 0;
-        background: #ee4d2d;
-        color: #fff;
-        font-size: 0.66rem;
-        font-weight: 600;
-        padding: 2px 8px;
-        border-bottom-left-radius: 6px;
-    }
-
-    .voucher-radio {
-        width: 20px;
-        height: 20px;
-        min-width: 20px;
-        border-radius: 50%;
-        border: 2px solid #cbd5e1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #fff;
-        font-size: 0.75rem;
-    }
-
-    .voucher-card.selected .voucher-radio {
-        background: #ee4d2d;
-        border-color: #ee4d2d;
-    }
-
-    .voucher-card.disabled {
-        cursor: not-allowed;
-        opacity: 0.62;
-        background: #f8f9fa;
-    }
-
-        .voucher-card.disabled:hover {
-            border-color: #e5e7eb;
-        }
-
-        .voucher-card.disabled .voucher-stub {
-            background: #adb5bd;
-        }
-
-        .voucher-card.disabled .voucher-radio {
-            background: #e9ecef;
-            border-color: #ced4da;
-        }
-
-    .voucher-reason {
-        background: #fff5f5;
-        border-top: 1px solid #f1f5f9;
-        padding: 6px 12px;
-        font-size: 0.76rem;
-        color: #b91c1c;
-    }
-</style>
-
 @section scripts {
     <script>
-                document.addEventListener('DOMContentLoaded', function () {
-                    var pageEl = document.getElementById('checkoutPage');
-                    var subTotal = pageEl ? (Number(pageEl.getAttribute('data-subtotal')) || 0) : 0;
-                    var shippingFee = pageEl ? (Number(pageEl.getAttribute('data-shipping')) || 0) : 0;
-                    var baseTotal = subTotal + shippingFee;
-                    var currentFinalTotal = baseTotal;
+        document.addEventListener('DOMContentLoaded', function () {
+            var pageEl = document.getElementById('checkoutPage');
+            var subTotal = pageEl ? (Number(pageEl.getAttribute('data-subtotal')) || 0) : 0;
+            var shippingFee = pageEl ? (Number(pageEl.getAttribute('data-shipping')) || 0) : 0;
+            var baseTotal = subTotal + shippingFee;
+            var currentFinalTotal = baseTotal;
 
-                    var couponInput = document.getElementById('couponInput');
-                    var phoneInput = document.getElementById('phoneInput');
-                    var triggerBadge = document.getElementById('voucherTriggerBadge');
-                    var defaultBadgeText = triggerBadge ? (triggerBadge.textContent || 'Chọn hoặc nhập mã').trim() : 'Chọn hoặc nhập mã';
+            var couponInput = document.getElementById('couponInput');
+            var phoneInput = document.getElementById('phoneInput');
+            var triggerBadge = document.getElementById('voucherTriggerBadge');
+            var defaultBadgeText = triggerBadge ? (triggerBadge.textContent || 'Chọn hoặc nhập mã').trim() : 'Chọn hoặc nhập mã';
 
-                    var appliedNotice = document.getElementById('appliedVoucherNotice');
-                    var appliedText = document.getElementById('appliedVoucherText');
-                    var discountRow = document.getElementById('discountRow');
-                    var appliedCouponBadge = document.getElementById('appliedCouponBadge');
-                    var discountAmountText = document.getElementById('discountAmountText');
-                    var finalTotalText = document.getElementById('finalTotalText');
-                    var btnTotalText = document.getElementById('btnTotalText');
-                    var btnSubmitLabel = document.getElementById('btnSubmitLabel');
+            var appliedNotice = document.getElementById('appliedVoucherNotice');
+            var appliedText = document.getElementById('appliedVoucherText');
+            var discountRow = document.getElementById('discountRow');
+            var appliedCouponBadge = document.getElementById('appliedCouponBadge');
+            var discountAmountText = document.getElementById('discountAmountText');
+            var finalTotalText = document.getElementById('finalTotalText');
+            var btnTotalText = document.getElementById('btnTotalText');
+            var btnSubmitLabel = document.getElementById('btnSubmitLabel');
 
-                    // Phần tử thanh toán COD / Ngân hàng
-                    var pmCOD = document.getElementById('pmCOD');
-                    var pmBank = document.getElementById('pmBank');
-                    var cardCOD = document.getElementById('cardCOD');
-                    var cardBank = document.getElementById('cardBank');
-                    var codInfoBox = document.getElementById('codInfoBox');
-                    var bankInfoBox = document.getElementById('bankInfoBox');
-                    var bankTransferAmount = document.getElementById('bankTransferAmount');
-                    var bankTransferContent = document.getElementById('bankTransferContent');
-                    var bankQrImg = document.getElementById('bankQrImg');
-                    var btnCopyStk = document.getElementById('btnCopyStk');
+            // Phần tử thanh toán COD / Ngân hàng
+            var pmCOD = document.getElementById('pmCOD');
+            var pmBank = document.getElementById('pmBank');
+            var cardCOD = document.getElementById('cardCOD');
+            var cardBank = document.getElementById('cardBank');
+            var codInfoBox = document.getElementById('codInfoBox');
+            var bankInfoBox = document.getElementById('bankInfoBox');
+            var bankTransferAmount = document.getElementById('bankTransferAmount');
+            var bankTransferContent = document.getElementById('bankTransferContent');
+            var bankQrImg = document.getElementById('bankQrImg');
+            var btnCopyStk = document.getElementById('btnCopyStk');
 
-                    // Phần tử Modal Voucher
-                    var modalSummary = document.getElementById('modalSelectionSummary');
-                    var manualInput = document.getElementById('modalManualCode');
-                    var manualMsg = document.getElementById('modalManualMsg');
-                    var btnManualApply = document.getElementById('btnManualApply');
-                    var btnConfirm = document.getElementById('btnConfirmVoucher');
-                    var btnRemove = document.getElementById('btnRemoveVoucher');
-                    var btnCloseModal = document.getElementById('btnCloseVoucherModal');
+            // Phần tử Modal Voucher
+            var modalSummary = document.getElementById('modalSelectionSummary');
+            var manualInput = document.getElementById('modalManualCode');
+            var manualMsg = document.getElementById('modalManualMsg');
+            var btnManualApply = document.getElementById('btnManualApply');
+            var btnConfirm = document.getElementById('btnConfirmVoucher');
+            var btnRemove = document.getElementById('btnRemoveVoucher');
+            var btnCloseModal = document.getElementById('btnCloseVoucherModal');
 
-                    var allCards = document.querySelectorAll('.voucher-card');
-                    var tempSelectedCode = '';
+            var allCards = document.querySelectorAll('[data-coupon-card="true"]');
+            var tempSelectedCode = '';
 
-                    function formatVnd(amount = 0) {
-                        return Math.round(Number(amount) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '₫';
+            function formatVnd(amount) {
+                return Math.round(Number(amount) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '₫';
+            }
+
+            function findCardByCode(code) {
+                var target = (code || '').trim().toUpperCase();
+                for (var i = 0; i < allCards.length; i++) {
+                    var card = allCards[i];
+                    if ((card.getAttribute('data-code') || '').toUpperCase() === target) {
+                        return card;
                     }
+                }
+                return null;
+            }
 
-                    // Dùng vòng lặp for trả về trực tiếp để hết lỗi TypeScript 'never'
-                    function findCardByCode(code = '') {
-                        var target = code.trim().toUpperCase();
-                        for (var i = 0; i < allCards.length; i++) {
-                            var card = allCards[i];
-                            if ((card.getAttribute('data-code') || '').toUpperCase() === target) {
-                                return card;
-                            }
-                        }
-                        return null;
+            // Đồng bộ số tiền & nội dung chuyển khoản + QR mỗi khi tổng tiền hoặc SĐT thay đổi
+            function syncBankTransferInfo() {
+                var phoneVal = (phoneInput instanceof HTMLInputElement && phoneInput.value.trim())
+                    ? phoneInput.value.trim()
+                    : 'DONHANG';
+                var contentText = 'CLOTHINGSHOP ' + phoneVal;
+
+                if (bankTransferAmount) {
+                    bankTransferAmount.textContent = formatVnd(currentFinalTotal);
+                }
+                if (bankTransferContent) {
+                    bankTransferContent.textContent = contentText;
+                }
+                if (bankQrImg instanceof HTMLImageElement) {
+                    bankQrImg.src = 'https://img.vietqr.io/image/VCB-0123456789-compact2.png?amount='
+                        + Math.round(currentFinalTotal)
+                        + '&addInfo=' + encodeURIComponent(contentText)
+                        + '&accountName=CLOTHINGSHOP%20VN';
+                }
+            }
+
+            // Bật/tắt giao diện COD và Chuyển khoản ngân hàng (thuần Bootstrap)
+            function setCardActive(card, active) {
+                if (!card) return;
+                card.classList.toggle('border-dark', active);
+                card.classList.toggle('border-2', active);
+                card.classList.toggle('bg-light', active);
+                card.classList.toggle('bg-white', !active);
+            }
+
+            function updatePaymentMethodUI() {
+                var isBank = (pmBank instanceof HTMLInputElement) && pmBank.checked;
+
+                setCardActive(cardCOD, !isBank);
+                setCardActive(cardBank, isBank);
+                if (codInfoBox) codInfoBox.classList.toggle('d-none', isBank);
+                if (bankInfoBox) bankInfoBox.classList.toggle('d-none', !isBank);
+
+                if (btnSubmitLabel) {
+                    btnSubmitLabel.textContent = isBank
+                        ? 'XÁC NHẬN CHUYỂN KHOẢN & ĐẶT HÀNG'
+                        : 'XÁC NHẬN ĐẶT HÀNG';
+                }
+                if (isBank) {
+                    syncBankTransferInfo();
+                }
+            }
+
+            if (pmCOD) pmCOD.addEventListener('change', updatePaymentMethodUI);
+            if (pmBank) pmBank.addEventListener('change', updatePaymentMethodUI);
+            if (phoneInput instanceof HTMLInputElement) {
+                phoneInput.addEventListener('input', syncBankTransferInfo);
+            }
+
+            if (btnCopyStk) {
+                btnCopyStk.addEventListener('click', function () {
+                    var stkEl = document.getElementById('bankAccountNumber');
+                    var stk = stkEl ? (stkEl.textContent || '').trim() : '0123456789';
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(stk);
                     }
-
-                    // Đồng bộ số tiền & nội dung chuyển khoản + QR mỗi khi tổng tiền hoặc SĐT thay đổi
-                    function syncBankTransferInfo() {
-                        var phoneVal = (phoneInput instanceof HTMLInputElement && phoneInput.value.trim())
-                            ? phoneInput.value.trim()
-                            : 'DONHANG';
-                        var contentText = 'CLOTHINGSHOP ' + phoneVal;
-
-                        if (bankTransferAmount) {
-                            bankTransferAmount.textContent = formatVnd(currentFinalTotal);
-                        }
-                        if (bankTransferContent) {
-                            bankTransferContent.textContent = contentText;
-                        }
-                        if (bankQrImg instanceof HTMLImageElement) {
-                            bankQrImg.src = 'https://img.vietqr.io/image/VCB-0123456789-compact2.png?amount='
-                                + Math.round(currentFinalTotal)
-                                + '&addInfo=' + encodeURIComponent(contentText)
-                                + '&accountName=CLOTHINGSHOP%20VN';
-                        }
-                    }
-
-                    // Bật/tắt giao diện COD và Chuyển khoản ngân hàng
-                    function updatePaymentMethodUI() {
-                        var isBank = (pmBank instanceof HTMLInputElement) && pmBank.checked;
-
-                        if (cardCOD) cardCOD.classList.toggle('active', !isBank);
-                        if (cardBank) cardBank.classList.toggle('active', isBank);
-                        if (codInfoBox) codInfoBox.classList.toggle('d-none', isBank);
-                        if (bankInfoBox) bankInfoBox.classList.toggle('d-none', !isBank);
-
-                        if (btnSubmitLabel) {
-                            btnSubmitLabel.textContent = isBank
-                                ? 'XÁC NHẬN CHUYỂN KHOẢN & ĐẶT HÀNG'
-                                : 'XÁC NHẬN ĐẶT HÀNG';
-                        }
-                        if (isBank) {
-                            syncBankTransferInfo();
-                        }
-                    }
-
-                    if (pmCOD) pmCOD.addEventListener('change', updatePaymentMethodUI);
-                    if (pmBank) pmBank.addEventListener('change', updatePaymentMethodUI);
-                    if (phoneInput instanceof HTMLInputElement) {
-                        phoneInput.addEventListener('input', syncBankTransferInfo);
-                    }
-
-                    if (btnCopyStk) {
-                        btnCopyStk.addEventListener('click', function () {
-                            var stkEl = document.getElementById('bankAccountNumber');
-                            var stk = stkEl ? (stkEl.textContent || '').trim() : '0123456789';
-                            if (navigator.clipboard && navigator.clipboard.writeText) {
-                                navigator.clipboard.writeText(stk);
-                            }
-                            btnCopyStk.textContent = 'Đã chép';
-                            setTimeout(function () {
-                                btnCopyStk.textContent = 'Sao chép';
-                            }, 1500);
-                        });
-                    }
-
-                    function updateModalSummary(code = '', discount = 0) {
-                        if (!modalSummary) return;
-                        if (code) {
-                            modalSummary.innerHTML = 'Đã chọn <strong>1 Voucher (' + code + ')</strong> &bull; Tiết kiệm <strong class="text-danger">-' + formatVnd(discount) + '</strong>';
-                        } else {
-                            modalSummary.textContent = 'Chưa chọn voucher nào.';
-                        }
-                    }
-
-                    function highlightSelectedCard(code = '') {
-                        var target = code.trim().toUpperCase();
-                        for (var i = 0; i < allCards.length; i++) {
-                            var card = allCards[i];
-                            if (card.getAttribute('data-usable') !== 'true') continue;
-                            var radio = card.querySelector('.voucher-radio');
-                            var isMatch = (card.getAttribute('data-code') || '').toUpperCase() === target;
-                            if (isMatch) {
-                                card.classList.add('selected');
-                                if (radio) radio.innerHTML = '<i class="bi bi-check-lg"></i>';
-                            } else {
-                                card.classList.remove('selected');
-                                if (radio) radio.innerHTML = '';
-                            }
-                        }
-                    }
-
-                    function applyVoucherToUI(code = '', percent = 0, discount = 0) {
-                        currentFinalTotal = Math.max(0, baseTotal - discount);
-
-                        if (couponInput instanceof HTMLInputElement) {
-                            couponInput.value = code;
-                        }
-                        if (triggerBadge) {
-                            triggerBadge.className = 'voucher-pill-active';
-                            triggerBadge.textContent = code + ' (-' + formatVnd(discount) + ')';
-                        }
-                        if (appliedCouponBadge) {
-                            appliedCouponBadge.textContent = code + ' (-' + percent + '%)';
-                        }
-                        if (discountAmountText) {
-                            discountAmountText.textContent = '-' + formatVnd(discount);
-                        }
-                        if (discountRow) {
-                            discountRow.classList.remove('d-none');
-                        }
-                        if (finalTotalText) {
-                            finalTotalText.textContent = formatVnd(currentFinalTotal);
-                        }
-                        if (btnTotalText) {
-                            btnTotalText.textContent = formatVnd(currentFinalTotal);
-                        }
-                        if (appliedText) {
-                            appliedText.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>Đã áp dụng mã <strong>' + code + '</strong> (-' + percent + '%)';
-                        }
-                        if (appliedNotice) {
-                            appliedNotice.classList.remove('d-none');
-                        }
-
-                        tempSelectedCode = code;
-                        highlightSelectedCard(code);
-                        updateModalSummary(code, discount);
-                        syncBankTransferInfo();
-                    }
-
-                    function clearVoucherFromUI() {
-                        currentFinalTotal = baseTotal;
-
-                        if (couponInput instanceof HTMLInputElement) {
-                            couponInput.value = '';
-                        }
-                        if (triggerBadge) {
-                            triggerBadge.className = 'text-muted small';
-                            triggerBadge.textContent = defaultBadgeText;
-                        }
-                        if (discountRow) {
-                            discountRow.classList.add('d-none');
-                        }
-                        if (appliedNotice) {
-                            appliedNotice.classList.add('d-none');
-                        }
-                        if (finalTotalText) {
-                            finalTotalText.textContent = formatVnd(baseTotal);
-                        }
-                        if (btnTotalText) {
-                            btnTotalText.textContent = formatVnd(baseTotal);
-                        }
-
-                        tempSelectedCode = '';
-                        highlightSelectedCard('');
-                        updateModalSummary('', 0);
-                        syncBankTransferInfo();
-                    }
-
-                    // Chọn 1 voucher khả dụng
-                    for (var i = 0; i < allCards.length; i++) {
-                        (function (card) {
-                            if (card.getAttribute('data-usable') !== 'true') return;
-
-                            card.addEventListener('click', function () {
-                                var code = (card.getAttribute('data-code') || '').toUpperCase();
-                                var discount = Number(card.getAttribute('data-discount')) || 0;
-
-                                if (tempSelectedCode === code) {
-                                    tempSelectedCode = '';
-                                    highlightSelectedCard('');
-                                    updateModalSummary('', 0);
-                                } else {
-                                    tempSelectedCode = code;
-                                    highlightSelectedCard(code);
-                                    updateModalSummary(code, discount);
-                                }
-                                if (manualMsg) manualMsg.innerHTML = '';
-                            });
-                        })(allCards[i]);
-                    }
-
-                    // Bấm "Đồng ý" trong Modal
-                    if (btnConfirm) {
-                        btnConfirm.addEventListener('click', function () {
-                            if (!tempSelectedCode) {
-                                clearVoucherFromUI();
-                                return;
-                            }
-                            var card = findCardByCode(tempSelectedCode);
-                            if (card && card.getAttribute('data-usable') === 'true') {
-                                var percent = Number(card.getAttribute('data-percent')) || 0;
-                                var discount = Number(card.getAttribute('data-discount')) || 0;
-                                applyVoucherToUI(tempSelectedCode, percent, discount);
-                            }
-                        });
-                    }
-
-                    // Nhập mã trực tiếp trong Modal
-                    function handleManualApply() {
-                        if (!(manualInput instanceof HTMLInputElement)) return;
-                        var code = manualInput.value.trim().toUpperCase();
-
-                        if (!code) {
-                            if (manualMsg) {
-                                manualMsg.innerHTML = '<span class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>Vui lòng nhập mã khuyến mãi.</span>';
-                            }
-                            return;
-                        }
-
-                        var matchedCard = findCardByCode(code);
-                        if (!matchedCard) {
-                            if (manualMsg) {
-                                manualMsg.innerHTML = '<span class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>Mã "' + code + '" không tồn tại.</span>';
-                            }
-                            return;
-                        }
-
-                        if (matchedCard.getAttribute('data-usable') !== 'true') {
-                            var reason = matchedCard.getAttribute('data-reason') || 'Mã không đủ điều kiện áp dụng.';
-                            if (manualMsg) {
-                                manualMsg.innerHTML = '<span class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>' + reason + '</span>';
-                            }
-                            return;
-                        }
-
-                        var percent = Number(matchedCard.getAttribute('data-percent')) || 0;
-                        var discount = Number(matchedCard.getAttribute('data-discount')) || 0;
-                        applyVoucherToUI(code, percent, discount);
-
-                        manualInput.value = '';
-                        if (manualMsg) manualMsg.innerHTML = '';
-                        if (btnCloseModal instanceof HTMLElement) {
-                            btnCloseModal.click();
-                        }
-                    }
-
-                    if (btnManualApply) btnManualApply.addEventListener('click', handleManualApply);
-
-                    if (manualInput instanceof HTMLInputElement) {
-                        manualInput.addEventListener('keydown', function (e) {
-                            if (e.key === 'Enter') {
-                                e.preventDefault();
-                                handleManualApply();
-                            }
-                        });
-                    }
-
-                    if (btnRemove) {
-                        btnRemove.addEventListener('click', clearVoucherFromUI);
-                    }
-
-                    // Khôi phục trạng thái nếu reload do lỗi validation
-                    if (couponInput instanceof HTMLInputElement && couponInput.value.trim()) {
-                        var savedCard = findCardByCode(couponInput.value);
-                        if (savedCard && savedCard.getAttribute('data-usable') === 'true') {
-                            var code = (savedCard.getAttribute('data-code') || '').toUpperCase();
-                            var percent = Number(savedCard.getAttribute('data-percent')) || 0;
-                            var discount = Number(savedCard.getAttribute('data-discount')) || 0;
-                            applyVoucherToUI(code, percent, discount);
-                        }
-                    }
-
-                    updatePaymentMethodUI();
+                    btnCopyStk.textContent = 'Đã chép';
+                    setTimeout(function () {
+                        btnCopyStk.textContent = 'Sao chép';
+                    }, 1500);
                 });
+            }
+
+            function updateModalSummary(code, discount) {
+                if (!modalSummary) return;
+                if (code) {
+                    modalSummary.innerHTML = 'Đã chọn <strong>1 Voucher (' + code + ')</strong> &bull; Tiết kiệm <strong class="text-danger">-' + formatVnd(discount) + '</strong>';
+                } else {
+                    modalSummary.textContent = 'Chưa chọn voucher nào.';
+                }
+            }
+
+            function highlightSelectedCard(code) {
+                var target = (code || '').trim().toUpperCase();
+                for (var i = 0; i < allCards.length; i++) {
+                    var card = allCards[i];
+                    if (card.getAttribute('data-usable') !== 'true') continue;
+                    var radio = card.querySelector('[data-coupon-radio="true"]');
+                    var isMatch = (card.getAttribute('data-code') || '').toUpperCase() === target;
+                    card.classList.toggle('border-danger', isMatch);
+                    card.classList.toggle('border-2', isMatch);
+                    if (radio) {
+                        if (isMatch) {
+                            radio.className = 'badge rounded-pill bg-danger text-white px-2 py-1 flex-shrink-0';
+                            radio.innerHTML = '<i class="bi bi-check-lg"></i> Đã chọn';
+                        } else {
+                            radio.className = 'badge rounded-pill border text-secondary px-2 py-1 flex-shrink-0';
+                            radio.textContent = 'Chọn';
+                        }
+                    }
+                }
+            }
+
+            function applyVoucherToUI(code, percent, discount) {
+                currentFinalTotal = Math.max(0, baseTotal - discount);
+
+                if (couponInput instanceof HTMLInputElement) {
+                    couponInput.value = code;
+                }
+                if (triggerBadge) {
+                    triggerBadge.className = 'badge bg-success bg-opacity-10 text-success border border-success';
+                    triggerBadge.textContent = code + ' (-' + formatVnd(discount) + ')';
+                }
+                if (appliedCouponBadge) {
+                    appliedCouponBadge.textContent = code + ' (-' + percent + '%)';
+                }
+                if (discountAmountText) {
+                    discountAmountText.textContent = '-' + formatVnd(discount);
+                }
+                if (discountRow) {
+                    discountRow.classList.remove('d-none');
+                }
+                if (finalTotalText) {
+                    finalTotalText.textContent = formatVnd(currentFinalTotal);
+                }
+                if (btnTotalText) {
+                    btnTotalText.textContent = formatVnd(currentFinalTotal);
+                }
+                if (appliedText) {
+                    appliedText.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>Đã áp dụng mã <strong>' + code + '</strong> (-' + percent + '%)';
+                }
+                if (appliedNotice) {
+                    appliedNotice.classList.remove('d-none');
+                }
+
+                tempSelectedCode = code;
+                highlightSelectedCard(code);
+                updateModalSummary(code, discount);
+                syncBankTransferInfo();
+            }
+
+            function clearVoucherFromUI() {
+                currentFinalTotal = baseTotal;
+
+                if (couponInput instanceof HTMLInputElement) {
+                    couponInput.value = '';
+                }
+                if (triggerBadge) {
+                    triggerBadge.className = 'text-muted small';
+                    triggerBadge.textContent = defaultBadgeText;
+                }
+                if (discountRow) {
+                    discountRow.classList.add('d-none');
+                }
+                if (appliedNotice) {
+                    appliedNotice.classList.add('d-none');
+                }
+                if (finalTotalText) {
+                    finalTotalText.textContent = formatVnd(baseTotal);
+                }
+                if (btnTotalText) {
+                    btnTotalText.textContent = formatVnd(baseTotal);
+                }
+
+                tempSelectedCode = '';
+                highlightSelectedCard('');
+                updateModalSummary('', 0);
+                syncBankTransferInfo();
+            }
+
+            for (var i = 0; i < allCards.length; i++) {
+                (function (card) {
+                    if (card.getAttribute('data-usable') !== 'true') return;
+                    card.addEventListener('click', function () {
+                        var code = (card.getAttribute('data-code') || '').toUpperCase();
+                        var discount = Number(card.getAttribute('data-discount')) || 0;
+
+                        if (tempSelectedCode === code) {
+                            tempSelectedCode = '';
+                            highlightSelectedCard('');
+                            updateModalSummary('', 0);
+                        } else {
+                            tempSelectedCode = code;
+                            highlightSelectedCard(code);
+                            updateModalSummary(code, discount);
+                        }
+                        if (manualMsg) manualMsg.innerHTML = '';
+                    });
+                })(allCards[i]);
+            }
+
+            if (btnConfirm) {
+                btnConfirm.addEventListener('click', function () {
+                    if (!tempSelectedCode) {
+                        clearVoucherFromUI();
+                        return;
+                    }
+                    var card = findCardByCode(tempSelectedCode);
+                    if (card && card.getAttribute('data-usable') === 'true') {
+                        var percent = Number(card.getAttribute('data-percent')) || 0;
+                        var discount = Number(card.getAttribute('data-discount')) || 0;
+                        applyVoucherToUI(tempSelectedCode, percent, discount);
+                    }
+                });
+            }
+
+            function handleManualApply() {
+                if (!(manualInput instanceof HTMLInputElement)) return;
+                var code = manualInput.value.trim().toUpperCase();
+
+                if (!code) {
+                    if (manualMsg) {
+                        manualMsg.innerHTML = '<span class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>Vui lòng nhập mã khuyến mãi.</span>';
+                    }
+                    return;
+                }
+
+                var matchedCard = findCardByCode(code);
+                if (!matchedCard) {
+                    if (manualMsg) {
+                        manualMsg.innerHTML = '<span class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>Mã "' + code + '" không tồn tại.</span>';
+                    }
+                    return;
+                }
+
+                if (matchedCard.getAttribute('data-usable') !== 'true') {
+                    var reason = matchedCard.getAttribute('data-reason') || 'Mã không đủ điều kiện áp dụng.';
+                    if (manualMsg) {
+                        manualMsg.innerHTML = '<span class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>' + reason + '</span>';
+                    }
+                    return;
+                }
+
+                var percent = Number(matchedCard.getAttribute('data-percent')) || 0;
+                var discount = Number(matchedCard.getAttribute('data-discount')) || 0;
+                applyVoucherToUI(code, percent, discount);
+
+                manualInput.value = '';
+                if (manualMsg) manualMsg.innerHTML = '';
+                if (btnCloseModal instanceof HTMLElement) {
+                    btnCloseModal.click();
+                }
+            }
+
+            if (btnManualApply) btnManualApply.addEventListener('click', handleManualApply);
+
+            if (manualInput instanceof HTMLInputElement) {
+                manualInput.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleManualApply();
+                    }
+                });
+            }
+
+            if (btnRemove) {
+                btnRemove.addEventListener('click', clearVoucherFromUI);
+            }
+
+            if (couponInput instanceof HTMLInputElement && couponInput.value.trim()) {
+                var savedCard = findCardByCode(couponInput.value);
+                if (savedCard && savedCard.getAttribute('data-usable') === 'true') {
+                    var code = (savedCard.getAttribute('data-code') || '').toUpperCase();
+                    var percent = Number(savedCard.getAttribute('data-percent')) || 0;
+                    var discount = Number(savedCard.getAttribute('data-discount')) || 0;
+                    applyVoucherToUI(code, percent, discount);
+                }
+            }
+
+            updatePaymentMethodUI();
+        });
     </script>
     <script src="@Url.Content("~/Content/data/vietnam-provinces.js")"></script>
     <script>
         (function () {
-            // 1. Editable Cascading Combobox (63 Tỉnh/Thành, Quận/Huyện, Phường/Xã) - dữ liệu tĩnh cục bộ
+            // 1. Editable Cascading Combobox (63 Tỉnh/Thành, Quận/Huyện, Phường/Xã) - dữ liệu tĩnh cục bộ (thuần Bootstrap)
             var vnData = window.VN_PROVINCES || [];
             var inpProvince = document.getElementById('inpProvince');
             var inpDistrict = document.getElementById('inpDistrict');
@@ -1049,7 +893,7 @@
 
             function closeAllMenus(exceptMenu) {
                 [menuProvince, menuDistrict, menuWard].forEach(function (m) {
-                    if (m && m !== exceptMenu) m.style.display = 'none';
+                    if (m && m !== exceptMenu) m.classList.remove('show');
                 });
             }
 
@@ -1062,24 +906,24 @@
 
                 if (filtered.length === 0) {
                     menu.innerHTML = '<div class="px-3 py-2 small text-muted">Không có gợi ý khớp — bạn vẫn có thể tự nhập</div>';
-                    menu.style.display = 'block';
+                    menu.classList.add('show');
                     return;
                 }
 
                 menu.innerHTML = '';
-                filtered.slice(0, 80).forEach(function (item) {
+                filtered.slice(0, 15).forEach(function (item) {
                     var btn = document.createElement('button');
                     btn.type = 'button';
-                    btn.className = 'vn-combo-item';
+                    btn.className = 'dropdown-item small';
                     btn.textContent = item;
                     btn.addEventListener('mousedown', function (ev) {
                         ev.preventDefault();
                         onSelect(item);
-                        menu.style.display = 'none';
+                        menu.classList.remove('show');
                     });
                     menu.appendChild(btn);
                 });
-                menu.style.display = 'block';
+                menu.classList.add('show');
             }
 
             function getProvinceNames() {
@@ -1111,32 +955,29 @@
 
             bindCombo(inpProvince, menuProvince, getProvinceNames, function (val) {
                 inpProvince.value = val;
-                if (inpDistrict) { inpDistrict.value = ''; clearFieldError(inpDistrict); }
-                if (inpWard) { inpWard.value = ''; clearFieldError(inpWard); }
-                clearFieldError(inpProvince);
+                if (inpDistrict) { inpDistrict.value = ''; clearFieldError(inpDistrict, document.getElementById('errDistrict')); }
+                if (inpWard) { inpWard.value = ''; clearFieldError(inpWard, document.getElementById('errWard')); }
                 validateOneField('inpProvince');
             });
 
             bindCombo(inpDistrict, menuDistrict, getDistrictNames, function (val) {
                 inpDistrict.value = val;
-                if (inpWard) { inpWard.value = ''; clearFieldError(inpWard); }
-                clearFieldError(inpDistrict);
+                if (inpWard) { inpWard.value = ''; clearFieldError(inpWard, document.getElementById('errWard')); }
                 validateOneField('inpDistrict');
             });
 
             bindCombo(inpWard, menuWard, getWardNames, function (val) {
                 inpWard.value = val;
-                clearFieldError(inpWard);
                 validateOneField('inpWard');
             });
 
-            document.querySelectorAll('.vn-combo-toggle').forEach(function (btn) {
+            document.querySelectorAll('[data-combo-toggle]').forEach(function (btn) {
                 btn.addEventListener('click', function (ev) {
                     ev.stopPropagation();
-                    var targetId = btn.getAttribute('data-target');
+                    var targetId = btn.getAttribute('data-combo-toggle');
                     var menu = document.getElementById(targetId);
                     if (!menu) return;
-                    var isOpen = menu.style.display === 'block';
+                    var isOpen = menu.classList.contains('show');
                     closeAllMenus(null);
                     if (!isOpen) {
                         if (targetId === 'menuProvince') {
@@ -1166,12 +1007,10 @@
             });
 
             document.addEventListener('click', function (ev) {
-                if (!ev.target.closest('.vn-combo-wrap')) {
+                if (!ev.target.closest('[data-combo-wrap]')) {
                     closeAllMenus(null);
                 }
             });
-
-            // Dữ liệu vnData đã được nạp tĩnh từ vietnam-provinces.js
 
             // 2. Form Validation (Client-side đồng bộ Server-side)
             var form = document.getElementById('checkoutForm');
@@ -1182,18 +1021,27 @@
                 if (!input) return;
                 input.classList.add('is-invalid');
                 input.classList.remove('is-valid');
-                if (errEl) errEl.textContent = msg;
+                if (errEl) {
+                    errEl.textContent = msg;
+                    errEl.classList.remove('d-none');
+                }
             }
 
-            function clearFieldError(input) {
+            function clearFieldError(input, errEl) {
                 if (!input) return;
                 input.classList.remove('is-invalid');
+                if (errEl && errEl.classList.contains('d-block')) {
+                    errEl.classList.add('d-none');
+                }
             }
 
-            function setFieldValid(input) {
+            function setFieldValid(input, errEl) {
                 if (!input) return;
                 input.classList.remove('is-invalid');
                 input.classList.add('is-valid');
+                if (errEl && errEl.classList.contains('d-block')) {
+                    errEl.classList.add('d-none');
+                }
             }
 
             function isNewAddressSelected() {
@@ -1213,7 +1061,7 @@
                         setFieldError(el, err, 'Họ tên người nhận tối thiểu 2 ký tự và không chứa ký tự đặc biệt bất thường.');
                         return false;
                     }
-                    setFieldValid(el);
+                    setFieldValid(el, err);
                     return true;
                 }
 
@@ -1224,28 +1072,28 @@
                         setFieldError(el, errPhone, 'Số điện thoại không hợp lệ (gồm 10 chữ số, bắt đầu bằng số 0).');
                         return false;
                     }
-                    setFieldValid(el);
+                    setFieldValid(el, errPhone);
                     return true;
                 }
 
                 if (id === 'inpProvince') {
                     var errP = document.getElementById('errProvince');
                     if (!val) { setFieldError(el, errP, 'Vui lòng chọn hoặc nhập Tỉnh / Thành phố.'); return false; }
-                    setFieldValid(el);
+                    setFieldValid(el, errP);
                     return true;
                 }
 
                 if (id === 'inpDistrict') {
                     var errD = document.getElementById('errDistrict');
                     if (!val) { setFieldError(el, errD, 'Vui lòng chọn hoặc nhập Quận / Huyện.'); return false; }
-                    setFieldValid(el);
+                    setFieldValid(el, errD);
                     return true;
                 }
 
                 if (id === 'inpWard') {
                     var errW = document.getElementById('errWard');
                     if (!val) { setFieldError(el, errW, 'Vui lòng chọn hoặc nhập Phường / Xã.'); return false; }
-                    setFieldValid(el);
+                    setFieldValid(el, errW);
                     return true;
                 }
 
@@ -1255,7 +1103,7 @@
                         setFieldError(el, errA, 'Vui lòng nhập địa chỉ cụ thể (số nhà, tên đường...).');
                         return false;
                     }
-                    setFieldValid(el);
+                    setFieldValid(el, errA);
                     return true;
                 }
 
@@ -1282,10 +1130,11 @@
                 });
             });
 
-            // Reset lỗi khi đổi lựa chọn địa chỉ trong sổ địa chỉ
             document.querySelectorAll('input[name="SelectedAddressId"]').forEach(function (radio) {
                 radio.addEventListener('change', function () {
-                    fieldIds.forEach(function (id) { clearFieldError(document.getElementById(id)); });
+                    fieldIds.forEach(function (id) {
+                        clearFieldError(document.getElementById(id), document.getElementById('err' + id.replace('inp', '')));
+                    });
                     if (summaryBox) {
                         summaryBox.classList.add('d-none');
                         summaryBox.classList.remove('d-flex');
@@ -1308,7 +1157,6 @@
                         });
                     }
 
-                    // Kiểm tra phương thức thanh toán
                     var pmChecked = document.querySelector('input[name="PaymentMethod"]:checked');
                     var pmErr = document.getElementById('errPaymentMethod');
                     if (!pmChecked) {

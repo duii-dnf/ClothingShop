@@ -20,6 +20,8 @@ namespace ClothingShop.Models
             this.Orders = new HashSet<Order>();
             this.UserAddresses = new HashSet<UserAddress>();
             this.Favorites = new HashSet<Favorite>();
+            this.CreatedImportReceipts = new HashSet<ImportReceipt>();
+            this.ApprovedImportReceipts = new HashSet<ImportReceipt>();
         }
     
         public int UserId { get; set; }
@@ -41,5 +43,9 @@ namespace ClothingShop.Models
         public virtual ICollection<UserAddress> UserAddresses { get; set; }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<Favorite> Favorites { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<ImportReceipt> CreatedImportReceipts { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<ImportReceipt> ApprovedImportReceipts { get; set; }
     }
 }

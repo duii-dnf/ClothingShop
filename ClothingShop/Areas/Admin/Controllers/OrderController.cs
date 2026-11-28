@@ -84,6 +84,21 @@ namespace ClothingShop.Areas.Admin.Controllers
                 return RedirectToAction("Details", new { id });
             }
 
+            // 1b. Chặn chuyển lùi trạng thái xử lý (VD: Đang giao -> Chờ xác nhận / Đã xác nhận)
+            if ((oldStatus == OrderStatus.Confirmed && status == OrderStatus.Pending)
+                || (oldStatus == OrderStatus.Shipping && (status == OrderStatus.Pending || status == OrderStatus.Confirmed)))
+            {
+                TempData["Error"] = $"Không thể chuyển lùi trạng thái đơn hàng từ '{oldStatus}' về '{status}'.";
+                return RedirectToAction("Details", new { id });
+            }
+
+            // 1c. Không cho đổi đơn Đã thanh toán về Chưa thanh toán nếu không hủy
+            if (oldPaymentStatus == "Paid" && paymentStatus == "Unpaid" && status != OrderStatus.Cancelled)
+            {
+                TempData["Error"] = "Đơn hàng đã thanh toán không thể chuyển về Chưa thanh toán.";
+                return RedirectToAction("Details", new { id });
+            }
+
             // 2. Chặn các tổ hợp hoàn tiền vô lý
             if (paymentStatus == "Refunded")
             {

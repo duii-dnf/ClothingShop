@@ -42,126 +42,6 @@
     }
 }
 
-<style>
-    .pdp-img-box {
-        cursor: zoom-in;
-    }
-
-        .pdp-img-box img {
-            transition: transform .25s ease-out;
-            will-change: transform, transform-origin;
-        }
-
-        .pdp-img-box.is-zooming img {
-            transition: transform .08s linear;
-        }
-
-    .pdp-zoom-lens {
-        position: absolute;
-        width: 110px;
-        height: 110px;
-        border-radius: 50%;
-        border: 2px solid rgba(255, 255, 255, .9);
-        box-shadow: 0 4px 16px rgba(0, 0, 0, .25);
-        background: rgba(255, 255, 255, .12);
-        pointer-events: none;
-        transform: translate(-50%, -50%);
-        opacity: 0;
-        transition: opacity .2s ease;
-        z-index: 2;
-    }
-
-    .pdp-img-box.is-zooming .pdp-zoom-lens {
-        opacity: 1;
-    }
-
-    .pdp-zoom-hint {
-        position: absolute;
-        bottom: 12px;
-        right: 12px;
-        background: rgba(26, 26, 26, .72);
-        color: #fff;
-        font-size: 11px;
-        padding: 4px 10px;
-        border-radius: 50rem;
-        pointer-events: none;
-        transition: opacity .2s ease;
-        z-index: 2;
-    }
-
-    .pdp-img-box.is-zooming .pdp-zoom-hint {
-        opacity: 0;
-    }
-
-    .catalog-card-wrap {
-        transition: transform .3s ease;
-    }
-
-        .catalog-card-wrap:hover {
-            transform: translateY(-4px);
-        }
-
-        .catalog-card-wrap .card,
-        .catalog-card-wrap .position-relative,
-        .catalog-card-wrap a:has(img) {
-            overflow: hidden;
-        }
-
-        .catalog-card-wrap img {
-            transition: transform .45s cubic-bezier(.25, .8, .25, 1);
-            will-change: transform;
-        }
-
-        .catalog-card-wrap:hover img {
-            transform: scale(1.05);
-        }
-
-    .variant-pill-label {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        border: 1.5px solid #dee2e6;
-        border-radius: 50rem;
-        padding: 7px 14px;
-        font-size: 13px;
-        cursor: pointer;
-        transition: all .2s ease;
-        background: #fff;
-        color: #212529;
-    }
-
-        .variant-pill-label:hover {
-            border-color: #212529;
-            transform: translateY(-1px);
-        }
-
-    .btn-check:checked + .variant-pill-label {
-        background: #212529;
-        border-color: #212529;
-        color: #fff;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, .12);
-    }
-
-    .btn-check:disabled + .variant-pill-label {
-        opacity: .45;
-        cursor: not-allowed;
-        text-decoration: line-through;
-    }
-
-    .color-dot {
-        width: 14px;
-        height: 14px;
-        border-radius: 50%;
-        border: 1px solid rgba(0, 0, 0, .25);
-        display: inline-block;
-        flex-shrink: 0;
-    }
-
-    .btn-check:checked + .variant-pill-label .color-dot {
-        border-color: rgba(255, 255, 255, .75);
-    }
-</style>
-
 <div class="container py-4">
     <nav aria-label="breadcrumb" class="mb-4">
         <ol class="breadcrumb small">
@@ -190,11 +70,9 @@
     <div class="bg-white rounded-4 shadow-sm p-3 p-md-4 mb-5">
         <div class="row g-4 g-lg-5 align-items-start">
             <div class="col-md-5">
-                <div class="position-relative rounded-4 overflow-hidden shadow-sm pdp-img-box" id="pdpZoomBox">
-                    <img src="@img" alt="@Model.Name" class="img-fluid w-100" id="pdpMainImg" />
-                    <span class="pdp-zoom-lens" id="pdpZoomLens"></span>
-                    <span class="pdp-zoom-hint"><i class="bi bi-search me-1"></i>Rê chuột để soi chi tiết</span>
-                    <div class="position-absolute top-0 start-0 p-3 d-flex gap-2" style="z-index:3;">
+                <div class="position-relative rounded-4 overflow-hidden shadow-sm">
+                    <img src="@img" alt="@Model.Name" class="img-fluid w-100" />
+                    <div class="position-absolute top-0 start-0 p-3 d-flex gap-2">
                         @if (hasSale && salePct > 0)
                         {
                             <span class="badge bg-danger rounded-pill px-3 py-2 fw-bold">-@salePct%</span>
@@ -289,8 +167,8 @@
                                     <div>
                                         <input class="btn-check" type="radio" name="variantId" id="@radioId" value="@v.VariantId"
                                                autocomplete="off" @(isChecked ? "checked" : "") @(outOfStock ? "disabled" : "") required />
-                                        <label class="variant-pill-label" for="@radioId" title="SKU: @v.SKU">
-                                            <span class="color-dot" style="background-color:@hex;"></span>
+                                        <label class="btn btn-outline-dark btn-sm rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1" for="@radioId" title="SKU: @v.SKU">
+                                            <i class="bi bi-palette-fill"></i>
                                             <span class="fw-semibold">@sizeName &mdash; @colorName</span>
                                             @if (v.Price.HasValue)
                                             {
@@ -361,34 +239,3 @@
         </section>
     }
 </div>
-
-<script>
-    (function () {
-        var box = document.getElementById('pdpZoomBox');
-        var img = document.getElementById('pdpMainImg');
-        var lens = document.getElementById('pdpZoomLens');
-        if (!box || !img) return;
-
-        box.addEventListener('mousemove', function (e) {
-            var rect = box.getBoundingClientRect();
-            var x = e.clientX - rect.left;
-            var y = e.clientY - rect.top;
-            var px = Math.max(0, Math.min(100, (x / rect.width) * 100));
-            var py = Math.max(0, Math.min(100, (y / rect.height) * 100));
-
-            box.classList.add('is-zooming');
-            img.style.transformOrigin = px + '% ' + py + '%';
-            img.style.transform = 'scale(1.85)';
-            if (lens) {
-                lens.style.left = x + 'px';
-                lens.style.top = y + 'px';
-            }
-        });
-
-        box.addEventListener('mouseleave', function () {
-            box.classList.remove('is-zooming');
-            img.style.transform = 'scale(1)';
-            img.style.transformOrigin = 'center center';
-        });
-    })();
-</script>

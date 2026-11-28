@@ -11,6 +11,7 @@ namespace ClothingShop.ViewModels
 
         [Required(ErrorMessage = "Vui lòng nhập email")]
         [EmailAddress(ErrorMessage = "Email không hợp lệ")]
+        [RegularExpression(@"^[A-Za-z0-9._%+-]+@[Gg][Mm][Aa][Ii][Ll]\.[Cc][Oo][Mm]$", ErrorMessage = "Email đăng ký bắt buộc phải có đuôi @gmail.com")]
         [StringLength(150)]
         [Display(Name = "Email")]
         public string Email { get; set; }

@@ -9,6 +9,9 @@
     decimal refundedAmount = ViewBag.TongTienDaHoan != null ? (decimal)ViewBag.TongTienDaHoan : 0m;
     int refundedCount = ViewBag.DonDaHoanTien != null ? (int)ViewBag.DonDaHoanTien : 0;
     int cancelReqCount = ViewBag.DonYeuCauHuy != null ? (int)ViewBag.DonYeuCauHuy : 0;
+    int pendingImportCount = ViewBag.PhieuNhapChoDuyet != null ? (int)ViewBag.PhieuNhapChoDuyet : 0;
+    decimal totalImportCost = ViewBag.TongChiNhapHang != null ? (decimal)ViewBag.TongChiNhapHang : 0m;
+    decimal supplierDebt = ViewBag.CongNoNCC != null ? (decimal)ViewBag.CongNoNCC : 0m;
 }
 
 <!-- Bộ lọc ngày -->
@@ -75,6 +78,49 @@
                 <span class="badge bg-success bg-opacity-10 text-success rounded-3 p-2 fs-5"><i class="bi bi-people-fill"></i></span>
             </div>
         </div>
+    </div>
+</div>
+
+<!-- Thống kê Nhập kho & Nhà cung cấp -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <a href="@Url.Action("Index", "ImportReceipt", new { status = ImportReceiptStatus.Pending })" class="text-decoration-none">
+            <div class="card rounded-4 shadow-sm p-3 h-100 @(pendingImportCount > 0 ? "border border-warning bg-warning bg-opacity-10" : "border-0 bg-white")">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-muted">Phiếu nhập kho chờ duyệt</small>
+                        <div class="fs-4 fw-bold text-dark">@pendingImportCount phiếu</div>
+                    </div>
+                    <span class="badge bg-warning text-dark rounded-3 p-2 fs-5"><i class="bi bi-box-arrow-in-down"></i></span>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a href="@Url.Action("Index", "ImportReceipt", new { status = ImportReceiptStatus.Approved })" class="text-decoration-none">
+            <div class="card border-0 rounded-4 shadow-sm bg-white p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-muted">Tổng chi nhập hàng (Đã duyệt)</small>
+                        <div class="fs-5 fw-bold text-primary">@PriceFormatter.Vnd(totalImportCost)</div>
+                    </div>
+                    <span class="badge bg-primary bg-opacity-10 text-primary rounded-3 p-2 fs-5"><i class="bi bi-receipt"></i></span>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a href="@Url.Action("Index", "Supplier")" class="text-decoration-none">
+            <div class="card border-0 rounded-4 shadow-sm bg-white p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-muted">Công nợ NCC chưa trả (@(ViewBag.TongNhaCungCap ?? 0) NCC)</small>
+                        <div class="fs-5 fw-bold text-danger">@PriceFormatter.Vnd(supplierDebt)</div>
+                    </div>
+                    <span class="badge bg-danger bg-opacity-10 text-danger rounded-3 p-2 fs-5"><i class="bi bi-buildings"></i></span>
+                </div>
+            </div>
+        </a>
     </div>
 </div>
 

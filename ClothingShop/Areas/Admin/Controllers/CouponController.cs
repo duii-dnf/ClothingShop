@@ -103,13 +103,26 @@ namespace ClothingShop.Areas.Admin.Controllers
             if (coupon.EndDate < coupon.StartDate)
                 ModelState.AddModelError("EndDate", "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.");
 
+            var existing = db.Coupons.Find(coupon.CouponId);
+            if (existing == null) return HttpNotFound();
+
+            if (coupon.UsageLimit < existing.UsedCount)
+                ModelState.AddModelError("UsageLimit", $"Giới hạn lượt dùng không được nhỏ hơn số lượt đã sử dụng ({existing.UsedCount}).");
+
             if (ModelState.IsValid)
             {
-                db.Entry(coupon).State = EntityState.Modified;
+                existing.Code = coupon.Code;
+                existing.DiscountPercent = coupon.DiscountPercent;
+                existing.StartDate = coupon.StartDate;
+                existing.EndDate = coupon.EndDate;
+                existing.MinOrder = coupon.MinOrder;
+                existing.UsageLimit = coupon.UsageLimit;
+                existing.IsActive = coupon.IsActive;
                 db.SaveChanges();
                 TempData["Success"] = "Cập nhật mã khuyến mãi thành công.";
                 return RedirectToAction("Index");
             }
+            coupon.UsedCount = existing.UsedCount;
             return View(coupon);
         }
 

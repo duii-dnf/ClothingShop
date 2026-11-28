@@ -262,8 +262,11 @@ namespace ClothingShop.Controllers
         public ActionResult Success(int id)
         {
             var currentUser = SessionHelper.GetCurrentUser(Session);
+            if (currentUser == null)
+                return RedirectToAction("Login", "Account");
+
             var order = db.Orders.FirstOrDefault(o => o.OrderId == id);
-            if (order != null && currentUser != null && order.UserId != currentUser.UserId && !currentUser.CanAccessAdmin)
+            if (order == null || (order.UserId != currentUser.UserId && !currentUser.CanAccessAdmin))
                 return RedirectToAction("Index", "Home");
 
             ViewBag.OrderId = id;

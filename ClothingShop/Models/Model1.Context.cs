@@ -38,5 +38,8 @@ namespace ClothingShop.Models
         public virtual DbSet<ProductVariant> ProductVariants { get; set; }
         public virtual DbSet<UserAddress> UserAddresses { get; set; }
         public virtual DbSet<User> Users { get; set; }
+        public virtual DbSet<Supplier> Suppliers { get; set; }
+        public virtual DbSet<ImportReceipt> ImportReceipts { get; set; }
+        public virtual DbSet<ImportReceiptDetail> ImportReceiptDetails { get; set; }
     }
 }

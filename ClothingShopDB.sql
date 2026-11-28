@@ -566,3 +566,90 @@ INSERT INTO [dbo].[Favorites] ([UserId], [ProductId], [CreatedAt]) VALUES
 (4, 11, DATEADD(DAY,-1,GETDATE())),
 (4, 17, GETDATE());
 GO
+
+-- ============================================================================
+-- 4. BỔ SUNG NGHIỆP VỤ NHÀ CUNG CẤP & PHIẾU NHẬP KHO (3 BẢNG - TỔNG 17 BẢNG)
+-- ============================================================================
+
+CREATE TABLE [dbo].[Suppliers] (
+    [SupplierId]  INT IDENTITY(1,1) NOT NULL,
+    [Name]        NVARCHAR(150)     NOT NULL,
+    [TaxCode]     NVARCHAR(30)      NULL,
+    [ContactName] NVARCHAR(100)     NULL,
+    [Phone]       NVARCHAR(20)      NULL,
+    [Email]       NVARCHAR(150)     NULL,
+    [Address]     NVARCHAR(300)     NULL,
+    [IsActive]    BIT               NOT NULL CONSTRAINT [DF_Suppliers_IsActive] DEFAULT (1),
+    [CreatedAt]   DATETIME          NOT NULL CONSTRAINT [DF_Suppliers_CreatedAt] DEFAULT (GETDATE()),
+    CONSTRAINT [PK_Suppliers] PRIMARY KEY CLUSTERED ([SupplierId] ASC),
+    CONSTRAINT [UQ_Suppliers_Name] UNIQUE NONCLUSTERED ([Name] ASC),
+    CONSTRAINT [CK_Suppliers_Phone] CHECK ([Phone] IS NULL OR [Phone] = N'' OR (LEN([Phone]) = 10 AND [Phone] LIKE N'0[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]'))
+);
+GO
+
+CREATE TABLE [dbo].[ImportReceipts] (
+    [ReceiptId]        INT IDENTITY(1,1) NOT NULL,
+    [ReceiptCode]      NVARCHAR(30)      NOT NULL,
+    [SupplierId]       INT               NOT NULL,
+    [SupplierName]     NVARCHAR(150)     NOT NULL,
+    [Note]             NVARCHAR(500)     NULL,
+    [Status]           NVARCHAR(20)      NOT NULL CONSTRAINT [DF_ImportReceipts_Status] DEFAULT (N'Pending'),
+    [TotalAmount]      DECIMAL(18, 2)    NOT NULL CONSTRAINT [DF_ImportReceipts_TotalAmount] DEFAULT (0),
+    [PaidAmount]       DECIMAL(18, 2)    NOT NULL CONSTRAINT [DF_ImportReceipts_PaidAmount] DEFAULT (0),
+    [PayableStatus]    NVARCHAR(20)      NOT NULL CONSTRAINT [DF_ImportReceipts_PayableStatus] DEFAULT (N'Unpaid'),
+    [CreatedByUserId]  INT               NOT NULL,
+    [CreatedAt]        DATETIME          NOT NULL CONSTRAINT [DF_ImportReceipts_CreatedAt] DEFAULT (GETDATE()),
+    [ApprovedByUserId] INT               NULL,
+    [ApprovedAt]       DATETIME          NULL,
+    [RejectReason]     NVARCHAR(500)     NULL,
+    CONSTRAINT [PK_ImportReceipts] PRIMARY KEY CLUSTERED ([ReceiptId] ASC),
+    CONSTRAINT [UQ_ImportReceipts_Code] UNIQUE NONCLUSTERED ([ReceiptCode] ASC),
+    CONSTRAINT [CK_ImportReceipts_Status] CHECK ([Status] IN (N'Pending', N'Approved', N'Rejected')),
+    CONSTRAINT [CK_ImportReceipts_PayableStatus] CHECK ([PayableStatus] IN (N'Unpaid', N'Partial', N'Paid')),
+    CONSTRAINT [CK_ImportReceipts_Amount] CHECK ([TotalAmount] >= 0 AND [PaidAmount] >= 0 AND [PaidAmount] <= [TotalAmount]),
+    CONSTRAINT [FK_ImportReceipts_Suppliers] FOREIGN KEY ([SupplierId]) REFERENCES [dbo].[Suppliers] ([SupplierId]),
+    CONSTRAINT [FK_ImportReceipts_CreatedBy] FOREIGN KEY ([CreatedByUserId]) REFERENCES [dbo].[Users] ([UserId]),
+    CONSTRAINT [FK_ImportReceipts_ApprovedBy] FOREIGN KEY ([ApprovedByUserId]) REFERENCES [dbo].[Users] ([UserId])
+);
+GO
+
+CREATE TABLE [dbo].[ImportReceiptDetails] (
+    [DetailId]  INT IDENTITY(1,1) NOT NULL,
+    [ReceiptId] INT               NOT NULL,
+    [ProductId] INT               NOT NULL,
+    [VariantId] INT               NULL,
+    [Quantity]  INT               NOT NULL,
+    [UnitCost]  DECIMAL(18, 2)    NOT NULL,
+    [LineTotal] DECIMAL(18, 2)    NOT NULL,
+    CONSTRAINT [PK_ImportReceiptDetails] PRIMARY KEY CLUSTERED ([DetailId] ASC),
+    CONSTRAINT [CK_ImportReceiptDetails_Qty] CHECK ([Quantity] > 0),
+    CONSTRAINT [CK_ImportReceiptDetails_Cost] CHECK ([UnitCost] >= 0 AND [LineTotal] >= 0),
+    CONSTRAINT [FK_ImportReceiptDetails_Receipts] FOREIGN KEY ([ReceiptId]) REFERENCES [dbo].[ImportReceipts] ([ReceiptId]) ON DELETE CASCADE,
+    CONSTRAINT [FK_ImportReceiptDetails_Products] FOREIGN KEY ([ProductId]) REFERENCES [dbo].[Products] ([ProductId]),
+    CONSTRAINT [FK_ImportReceiptDetails_Variants] FOREIGN KEY ([VariantId]) REFERENCES [dbo].[ProductVariants] ([VariantId])
+);
+GO
+
+-- Dữ liệu mẫu Nhà cung cấp
+SET IDENTITY_INSERT [dbo].[Suppliers] ON;
+INSERT INTO [dbo].[Suppliers] ([SupplierId], [Name], [TaxCode], [ContactName], [Phone], [Email], [Address], [IsActive], [CreatedAt]) VALUES
+(1, N'Công ty May Mặc Sài Gòn Textile',        N'0315678901', N'Nguyễn Minh Tuấn', N'0901234501', N'saigontextile@ncc.vn', N'128 Tân Kỳ Tân Quý, Tân Phú, TP.HCM', 1, DATEADD(DAY,-40,GETDATE())),
+(2, N'Xưởng Dệt Kim Hà Nội GenZ',              N'0108912345', N'Trần Thị Mai Anh', N'0901234502', N'hanoigenz@ncc.vn',     N'45 Minh Khai, Hai Bà Trưng, Hà Nội',  1, DATEADD(DAY,-35,GETDATE())),
+(3, N'Nhà Phân Phối Phụ Kiện Thời Trang Urban', N'0319988776', N'Lê Hoàng Nam',     N'0901234503', N'urbanacc@ncc.vn',      N'210 Cộng Hòa, Tân Bình, TP.HCM',      1, DATEADD(DAY,-30,GETDATE()));
+SET IDENTITY_INSERT [dbo].[Suppliers] OFF;
+GO
+
+-- Dữ liệu mẫu Phiếu nhập kho (1 phiếu đã duyệt & thanh toán xong, 1 phiếu chờ duyệt)
+SET IDENTITY_INSERT [dbo].[ImportReceipts] ON;
+INSERT INTO [dbo].[ImportReceipts] ([ReceiptId], [ReceiptCode], [SupplierId], [SupplierName], [Note], [Status], [TotalAmount], [PaidAmount], [PayableStatus], [CreatedByUserId], [CreatedAt], [ApprovedByUserId], [ApprovedAt], [RejectReason]) VALUES
+(1, N'PN-20261120-001', 1, N'Công ty May Mặc Sài Gòn Textile', N'Nhập bổ sung lô áo thun & áo khoác tháng 11', N'Approved', 5250000, 5250000, N'Paid',   2, DATEADD(DAY,-8,GETDATE()), 1, DATEADD(DAY,-8,GETDATE()), NULL),
+(2, N'PN-20261128-001', 2, N'Xưởng Dệt Kim Hà Nội GenZ',       N'Đề xuất nhập lô hàng mới cuối tuần (chờ Admin duyệt)', N'Pending', 3400000, 0, N'Unpaid', 2, DATEADD(HOUR,-2,GETDATE()), NULL, NULL, NULL);
+SET IDENTITY_INSERT [dbo].[ImportReceipts] OFF;
+GO
+
+INSERT INTO [dbo].[ImportReceiptDetails] ([ReceiptId], [ProductId], [VariantId], [Quantity], [UnitCost], [LineTotal]) VALUES
+(1, 1, 1, 15, 150000, 2250000),
+(1, 4, 4,  6, 500000, 3000000),
+(2, 7, 7, 10, 260000, 2600000),
+(2, 8, 8,  5, 160000,  800000);
+GO

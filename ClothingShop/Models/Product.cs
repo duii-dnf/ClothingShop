@@ -22,6 +22,7 @@ namespace ClothingShop.Models
             this.ProductVariants = new HashSet<ProductVariant>();
             this.ProductStyles = new HashSet<ProductStyle>();
             this.Favorites = new HashSet<Favorite>();
+            this.ImportReceiptDetails = new HashSet<ImportReceiptDetail>();
         }
     
         public int ProductId { get; set; }
@@ -51,5 +52,7 @@ namespace ClothingShop.Models
         public virtual ICollection<ProductStyle> ProductStyles { get; set; }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<Favorite> Favorites { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<ImportReceiptDetail> ImportReceiptDetails { get; set; }
     }
 }

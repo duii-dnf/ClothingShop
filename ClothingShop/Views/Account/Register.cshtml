@@ -9,18 +9,18 @@
             <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
                 <div class="row g-0">
                     <!-- Cột trái: Ảnh Lookbook -->
-                    <div class="col-md-5 d-none d-md-block position-relative">
-                        <img src="~/Content/images/hero/banner-women.jpg" class="w-100 h-100" style="object-fit:cover;" alt="AURELIA Register" />
-                        <div class="position-absolute top-0 start-0 w-100 h-100 lookbook-overlay d-flex flex-column justify-content-end p-4 text-white">
-                            <span class="badge badge-lime rounded-pill align-self-start mb-2 fw-bold">NEW MEMBER -15%</span>
-                            <h4 class="font-display fw-bold mb-1">GIA NHẬP AURELIA</h4>
+                    <div class="col-md-5 d-none d-md-block position-relative bg-dark">
+                        <img src="~/Content/images/hero/banner-women.jpg" class="w-100 h-100 opacity-75" alt="AURELIA Register" />
+                        <div class="card-img-overlay d-flex flex-column justify-content-end p-4 text-white">
+                            <span class="badge bg-warning text-dark rounded-pill align-self-start mb-2 fw-bold">NEW MEMBER -15%</span>
+                            <h4 class="fw-bold mb-1">GIA NHẬP AURELIA</h4>
                             <p class="small text-white-50 mb-0">Tạo tài khoản trong 30 giây và dùng ngay mã NEWUSER giảm 15% cho đơn đầu tiên.</p>
                         </div>
                     </div>
 
                     <!-- Cột phải: Form Đăng ký -->
                     <div class="col-md-7 p-4 p-lg-5 bg-white">
-                        <h3 class="font-display fw-bold mb-1">Tạo tài khoản mới</h3>
+                        <h3 class="fw-bold mb-1">Tạo tài khoản mới</h3>
                         <p class="text-muted small mb-4">Điền thông tin để bắt đầu mua sắm cực chất</p>
 
                         @using (Html.BeginForm("Register", "Account", FormMethod.Post, new { novalidate = "novalidate", id = "registerForm" }))
@@ -35,8 +35,10 @@
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label small fw-semibold">Email <span class="text-danger">*</span></label>
-                                @Html.TextBoxFor(m => m.Email, new { @class = "form-control rounded-3", type = "email", placeholder = "email@example.com", id = "regEmail" })
+                                <label class="form-label small fw-semibold">Email (Gmail) <span class="text-danger">*</span></label>
+                                @Html.TextBoxFor(m => m.Email, new { @class = "form-control rounded-3", type = "email", placeholder = "tenban@gmail.com", id = "regEmail" })
+                                <div class="invalid-feedback">Email đăng ký bắt buộc phải có đuôi @@gmail.com</div>
+                                <div class="form-text">Chỉ chấp nhận tài khoản Gmail có đuôi @@gmail.com.</div>
                                 @Html.ValidationMessageFor(m => m.Email, "", new { @class = "text-danger small" })
                             </div>
 
@@ -103,7 +105,9 @@
         if (/[0-9]/.test(v)) score++;
         if (/[^A-Za-z0-9]/.test(v)) score++;
         var labels = ['', '<span class="text-danger small">Yếu</span>', '<span class="text-warning small">Trung bình</span>', '<span class="text-warning small">Khá</span>', '<span class="text-success small">Mạnh</span>', '<span class="text-success small fw-bold">Rất mạnh</span>'];
-        var bars = '<div class="d-flex gap-1 mt-1">' + [1,2,3,4,5].map(function(i){ return '<div style="height:4px;flex:1;border-radius:2px;background:'+(i<=score?'var(--bs-' + (score<=2?'danger':score<=3?'warning':'success') + ')':'#dee2e6')+'"></div>'; }).join('') + '</div>';
+        var widthCls = score >= 5 ? 'w-100' : score === 4 ? 'w-75' : score >= 2 ? 'w-50' : 'w-25';
+        var colorCls = score <= 2 ? 'bg-danger' : score === 3 ? 'bg-warning' : 'bg-success';
+        var bars = '<div class="progress mt-1"><div class="progress-bar ' + colorCls + ' ' + widthCls + '"></div></div>';
         s.innerHTML = bars + (labels[score] || '');
     });
 
@@ -120,7 +124,7 @@
         setValid(document.getElementById('regFullName'), name.length >= 2);
         if (name.length < 2) valid = false;
 
-        var emailRe = /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/;
+        var emailRe = /^[A-Za-z0-9._%+-]+@@gmail\.com$/i;
         setValid(document.getElementById('regEmail'), emailRe.test(email));
         if (!emailRe.test(email)) valid = false;
 

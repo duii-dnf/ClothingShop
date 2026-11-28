@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Web.Mvc;
 using ClothingShop.Filters;
 using ClothingShop.Models;
@@ -48,6 +49,19 @@ namespace ClothingShop.Areas.Admin.Controllers
                 if (db.Users.Any(u => u.Email == email))
                     ModelState.AddModelError("Email", "Email này đã tồn tại.");
                 model.Email = email;
+            }
+
+            if (!string.IsNullOrWhiteSpace(model.Phone))
+            {
+                string cleanPhone = model.Phone.Trim();
+                if (!Regex.IsMatch(cleanPhone, @"^0\d{9}$"))
+                    ModelState.AddModelError("Phone", "Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0.");
+                else
+                    model.Phone = cleanPhone;
+            }
+            else
+            {
+                model.Phone = null;
             }
 
             if (model.Role != AppRoles.Admin && model.Role != AppRoles.Staff && model.Role != AppRoles.Customer)

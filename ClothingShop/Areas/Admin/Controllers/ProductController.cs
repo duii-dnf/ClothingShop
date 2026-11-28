@@ -72,15 +72,6 @@ namespace ClothingShop.Areas.Admin.Controllers
             if (product.Stock < 0)
                 ModelState.AddModelError("Stock", "Số lượng tồn kho không được âm.");
 
-            if (product.Price <= 0)
-                ModelState.AddModelError("Price", "Giá sản phẩm phải lớn hơn 0.");
-
-            if (product.DiscountPrice.HasValue && (product.DiscountPrice.Value <= 0 || product.DiscountPrice.Value >= product.Price))
-                ModelState.AddModelError("DiscountPrice", "Giá khuyến mãi phải lớn hơn 0 và nhỏ hơn giá gốc.");
-
-            if (product.Stock < 0)
-                ModelState.AddModelError("Stock", "Số lượng tồn kho không được âm.");
-
             if (ModelState.IsValid)
             {
                 if (fileUpload != null && fileUpload.ContentLength > 0)
@@ -198,7 +189,10 @@ namespace ClothingShop.Areas.Admin.Controllers
                 existing.IsFeatured = product.IsFeatured;
                 existing.Sizes = product.Sizes;
                 existing.Colors = product.Colors;
-                existing.Stock = product.Stock;
+                bool hasVariants = db.ProductVariants.Any(v => v.ProductId == existing.ProductId);
+                existing.Stock = hasVariants
+                    ? (db.ProductVariants.Where(v => v.ProductId == existing.ProductId && v.IsActive).Sum(v => (int?)v.Stock) ?? 0)
+                    : product.Stock;
                 existing.IsActive = product.IsActive;
                 existing.CategoryId = product.CategoryId;
 
@@ -237,6 +231,12 @@ namespace ClothingShop.Areas.Admin.Controllers
             if (db.OrderDetails.Any(d => d.ProductId == id))
             {
                 TempData["Error"] = "Không thể xóa sản phẩm đã có trong đơn hàng.";
+                return RedirectToAction("Index");
+            }
+
+            if (db.ImportReceiptDetails.Any(d => d.ProductId == id))
+            {
+                TempData["Error"] = "Không thể xóa sản phẩm đã có trong phiếu nhập kho. Hãy ẩn sản phẩm thay vì xóa.";
                 return RedirectToAction("Index");
             }
 
@@ -281,6 +281,17 @@ namespace ClothingShop.Areas.Admin.Controllers
             var variant = db.ProductVariants.Include(v => v.Product).FirstOrDefault(v => v.VariantId == variantId);
             if (variant == null) return HttpNotFound();
 
+            if (stock < 0)
+            {
+                TempData["Error"] = "Số lượng tồn kho biến thể không được âm.";
+                return RedirectToAction("Variants", new { id = variant.ProductId });
+            }
+            if (price.HasValue && price.Value <= 0)
+            {
+                TempData["Error"] = "Giá riêng biến thể phải lớn hơn 0 (hoặc để trống để dùng giá chung).";
+                return RedirectToAction("Variants", new { id = variant.ProductId });
+            }
+
             int oldStock = variant.Stock;
             int diff = stock - oldStock;
 
@@ -323,6 +334,17 @@ namespace ClothingShop.Areas.Admin.Controllers
         {
             var product = db.Products.Find(productId);
             if (product == null) return HttpNotFound();
+
+            if (stock < 0)
+            {
+                TempData["Error"] = "Số lượng tồn kho biến thể không được âm.";
+                return RedirectToAction("Variants", new { id = productId });
+            }
+            if (price.HasValue && price.Value <= 0)
+            {
+                TempData["Error"] = "Giá riêng biến thể phải lớn hơn 0.";
+                return RedirectToAction("Variants", new { id = productId });
+            }
 
             if (string.IsNullOrWhiteSpace(sku))
             {

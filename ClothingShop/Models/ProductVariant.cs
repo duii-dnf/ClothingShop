@@ -19,6 +19,7 @@ namespace ClothingShop.Models
         {
             this.InventoryLogs = new HashSet<InventoryLog>();
             this.OrderDetails = new HashSet<OrderDetail>();
+            this.ImportReceiptDetails = new HashSet<ImportReceiptDetail>();
         }
     
         public int VariantId { get; set; }
@@ -38,5 +39,7 @@ namespace ClothingShop.Models
         public virtual ProductColor ProductColor { get; set; }
         public virtual Product Product { get; set; }
         public virtual ProductSize ProductSize { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<ImportReceiptDetail> ImportReceiptDetails { get; set; }
     }
 }

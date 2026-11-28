@@ -30,6 +30,11 @@ namespace ClothingShop.Controllers
             if (!ModelState.IsValid) return View(model);
 
             var email = model.Email.Trim().ToLower();
+            if (!Regex.IsMatch(email, @"^[a-z0-9._%+-]+@gmail\.com$"))
+            {
+                ModelState.AddModelError("Email", "Email đăng ký bắt buộc phải có đuôi @gmail.com");
+                return View(model);
+            }
             if (db.Users.Any(u => u.Email == email))
             {
                 ModelState.AddModelError("Email", "Email này đã được đăng ký");
@@ -254,6 +259,11 @@ namespace ClothingShop.Controllers
                 if (string.IsNullOrEmpty(model.CurrentPassword) || !PasswordHasher.Verify(model.CurrentPassword, user.PasswordHash))
                 {
                     TempData["Error"] = "Mật khẩu hiện tại không chính xác.";
+                    return RedirectToAction("Profile");
+                }
+                if (model.NewPassword.Length < 6)
+                {
+                    TempData["Error"] = "Mật khẩu mới phải có ít nhất 6 ký tự.";
                     return RedirectToAction("Profile");
                 }
                 if (model.NewPassword != model.ConfirmPassword)
