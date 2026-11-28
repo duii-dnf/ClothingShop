@@ -18,7 +18,7 @@
 <div class="card border-0 rounded-4 shadow-sm p-3 mb-4">
     <form method="get" class="d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div class="fw-bold small text-uppercase text-muted">
-            <i class="bi bi-funnel-fill me-1"></i>Lọc doanh thu theo thời gian
+            <i class="bi bi-funnel-fill me-1"></i>Lọc thống kê theo thời gian
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <input type="date" name="fromDate" value="@(fromDate.HasValue ? fromDate.Value.ToString("yyyy-MM-dd") : "")" class="form-control form-control-sm rounded-pill w-auto" />
@@ -30,50 +30,74 @@
     </form>
 </div>
 
-<!-- 4 KPI Cards hiện đại (100% Bootstrap 5) -->
+<!-- 4 Ô KPI Gọn Gàng (Thuần Bootstrap 5) -->
 <div class="row g-3 mb-4">
     <div class="col-md-6 col-xl-3">
         <div class="card border-0 rounded-4 shadow-sm bg-dark text-white h-100">
             <div class="card-body p-4 d-flex justify-content-between align-items-start">
                 <div>
-                    <div class="small text-white-50">Doanh thu thực thu (Hoàn thành)</div>
-                    <div class="fs-4 fw-bold text-warning mt-2">@PriceFormatter.Vnd(revenue)</div>
+                    <div class="small text-white-50">Doanh thu thực thu</div>
+                    <div class="fs-4 fw-bold text-warning mt-1">@PriceFormatter.Vnd(revenue)</div>
                     <div class="small text-info mt-1">
-                        <i class="bi bi-arrow-counterclockwise me-1"></i>Đã hoàn tiền: @PriceFormatter.Vnd(refundedAmount) (@refundedCount đơn)
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>Hoàn: @PriceFormatter.Vnd(refundedAmount) (@refundedCount)
                     </div>
                 </div>
                 <span class="badge bg-warning text-dark rounded-3 p-2 fs-5"><i class="bi bi-cash-stack"></i></span>
             </div>
         </div>
     </div>
+
     <div class="col-md-6 col-xl-3">
         <div class="card border-0 rounded-4 shadow-sm bg-white h-100">
             <div class="card-body p-4 d-flex justify-content-between align-items-start">
                 <div>
-                    <div class="small text-muted">Tổng đơn hàng</div>
+                    <div class="small text-muted">Đơn hàng</div>
                     <div class="fs-3 fw-bold mt-1">@ViewBag.TongDonHang</div>
+                    <div class="small mt-1">
+                        <span class="text-success fw-semibold">@ViewBag.DonHoanThanh xong</span>
+                        @if (cancelReqCount > 0)
+                        {
+                            <a href="@Url.Action("Index", "Order", new { status = "CancelRequested" })" class="badge bg-danger rounded-pill text-decoration-none ms-1">
+                                @cancelReqCount yêu cầu hủy
+                            </a>
+                        }
+                    </div>
                 </div>
                 <span class="badge bg-primary bg-opacity-10 text-primary rounded-3 p-2 fs-5"><i class="bi bi-bag-check-fill"></i></span>
             </div>
         </div>
     </div>
+
     <div class="col-md-6 col-xl-3">
         <div class="card border-0 rounded-4 shadow-sm bg-white h-100">
             <div class="card-body p-4 d-flex justify-content-between align-items-start">
                 <div>
-                    <div class="small text-muted">Sản phẩm đang bán</div>
-                    <div class="fs-3 fw-bold mt-1">@ViewBag.TongSanPham</div>
+                    <div class="small text-muted">Chi nhập kho (Đã duyệt)</div>
+                    <div class="fs-5 fw-bold text-primary mt-1">@PriceFormatter.Vnd(totalImportCost)</div>
+                    <div class="small text-danger mt-1">
+                        Công nợ NCC: <strong>@PriceFormatter.Vnd(supplierDebt)</strong>
+                    </div>
                 </div>
-                <span class="badge bg-warning bg-opacity-10 text-dark rounded-3 p-2 fs-5"><i class="bi bi-box-seam-fill"></i></span>
+                <span class="badge bg-info bg-opacity-10 text-dark rounded-3 p-2 fs-5"><i class="bi bi-box-arrow-in-down"></i></span>
             </div>
         </div>
     </div>
+
     <div class="col-md-6 col-xl-3">
         <div class="card border-0 rounded-4 shadow-sm bg-white h-100">
             <div class="card-body p-4 d-flex justify-content-between align-items-start">
                 <div>
-                    <div class="small text-muted">Khách hàng thành viên</div>
-                    <div class="fs-3 fw-bold mt-1">@ViewBag.TongKhachHang</div>
+                    <div class="small text-muted">Sản phẩm &amp; Khách hàng</div>
+                    <div class="fs-4 fw-bold mt-1">@ViewBag.TongSanPham SP &bull; @ViewBag.TongKhachHang KH</div>
+                    <div class="small text-muted mt-1">
+                        @ViewBag.TongNhaCungCap NCC
+                        @if (pendingImportCount > 0)
+                        {
+                            <a href="@Url.Action("Index", "ImportReceipt", new { status = ImportReceiptStatus.Pending })" class="badge bg-warning text-dark rounded-pill text-decoration-none ms-1">
+                                @pendingImportCount phiếu chờ duyệt
+                            </a>
+                        }
+                    </div>
                 </div>
                 <span class="badge bg-success bg-opacity-10 text-success rounded-3 p-2 fs-5"><i class="bi bi-people-fill"></i></span>
             </div>
@@ -81,105 +105,54 @@
     </div>
 </div>
 
-<!-- Thống kê Nhập kho & Nhà cung cấp -->
-<div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <a href="@Url.Action("Index", "ImportReceipt", new { status = ImportReceiptStatus.Pending })" class="text-decoration-none">
-            <div class="card rounded-4 shadow-sm p-3 h-100 @(pendingImportCount > 0 ? "border border-warning bg-warning bg-opacity-10" : "border-0 bg-white")">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <small class="text-muted">Phiếu nhập kho chờ duyệt</small>
-                        <div class="fs-4 fw-bold text-dark">@pendingImportCount phiếu</div>
-                    </div>
-                    <span class="badge bg-warning text-dark rounded-3 p-2 fs-5"><i class="bi bi-box-arrow-in-down"></i></span>
-                </div>
+<!-- Khu vực Biểu đồ trực quan (Chart.js, 0 AJAX, thuần Bootstrap 5) -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card border-0 rounded-4 shadow-sm h-100">
+            <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-bar-chart-line-fill text-primary me-2"></i>Biểu đồ Doanh thu &amp; Chi nhập kho theo ngày</span>
+                <span class="badge bg-light text-muted border">Đơn vị: VNĐ</span>
             </div>
-        </a>
+            <div class="card-body p-4">
+                <canvas id="revenueImportChart" height="120"></canvas>
+            </div>
+        </div>
     </div>
-    <div class="col-md-4">
-        <a href="@Url.Action("Index", "ImportReceipt", new { status = ImportReceiptStatus.Approved })" class="text-decoration-none">
-            <div class="card border-0 rounded-4 shadow-sm bg-white p-3 h-100">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <small class="text-muted">Tổng chi nhập hàng (Đã duyệt)</small>
-                        <div class="fs-5 fw-bold text-primary">@PriceFormatter.Vnd(totalImportCost)</div>
-                    </div>
-                    <span class="badge bg-primary bg-opacity-10 text-primary rounded-3 p-2 fs-5"><i class="bi bi-receipt"></i></span>
+
+    <div class="col-lg-4">
+        <div class="card border-0 rounded-4 shadow-sm h-100">
+            <div class="card-header bg-white py-3 px-4">
+                <span class="fw-bold"><i class="bi bi-pie-chart-fill text-danger me-2"></i>Tỷ lệ trạng thái đơn hàng</span>
+            </div>
+            <div class="card-body p-4 d-flex flex-column justify-content-between">
+                <canvas id="orderStatusChart" height="180"></canvas>
+                <div class="d-flex flex-wrap gap-1 justify-content-center mt-3">
+                    <a href="@Url.Action("Index", "Order", new { status = OrderStatus.Pending })" class="badge bg-warning text-dark text-decoration-none rounded-pill">Chờ: @ViewBag.DonChoXacNhan</a>
+                    <a href="@Url.Action("Index", "Order", new { status = OrderStatus.Confirmed })" class="badge bg-primary text-decoration-none rounded-pill">Xác nhận: @ViewBag.DonDaXacNhan</a>
+                    <a href="@Url.Action("Index", "Order", new { status = OrderStatus.Shipping })" class="badge bg-info text-dark text-decoration-none rounded-pill">Đang giao: @ViewBag.DonDangGiao</a>
+                    <a href="@Url.Action("Index", "Order", new { status = OrderStatus.Completed })" class="badge bg-success text-decoration-none rounded-pill">Hoàn thành: @ViewBag.DonHoanThanh</a>
+                    <a href="@Url.Action("Index", "Order", new { status = OrderStatus.Cancelled })" class="badge bg-danger text-decoration-none rounded-pill">Hủy: @ViewBag.DonDaHuy</a>
                 </div>
             </div>
-        </a>
-    </div>
-    <div class="col-md-4">
-        <a href="@Url.Action("Index", "Supplier")" class="text-decoration-none">
-            <div class="card border-0 rounded-4 shadow-sm bg-white p-3 h-100">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <small class="text-muted">Công nợ NCC chưa trả (@(ViewBag.TongNhaCungCap ?? 0) NCC)</small>
-                        <div class="fs-5 fw-bold text-danger">@PriceFormatter.Vnd(supplierDebt)</div>
-                    </div>
-                    <span class="badge bg-danger bg-opacity-10 text-danger rounded-3 p-2 fs-5"><i class="bi bi-buildings"></i></span>
-                </div>
-            </div>
-        </a>
+        </div>
     </div>
 </div>
 
-<!-- Trạng thái đơn hàng (bấm vào từng ô để lọc trực tiếp sang Quản lý đơn) -->
-<div class="row g-2 mb-4 text-center">
-    <div class="col-6 col-md-4 col-lg-2">
-        <a href="@Url.Action("Index", "Order", new { status = OrderStatus.Pending })" class="text-decoration-none">
-            <div class="card border-0 rounded-4 shadow-sm p-3 h-100">
-                <small class="text-muted">Chờ xác nhận</small>
-                <strong class="fs-4 text-warning">@ViewBag.DonChoXacNhan</strong>
-            </div>
-        </a>
+<!-- Biểu đồ Top 5 sản phẩm bán chạy -->
+<div class="card border-0 rounded-4 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-trophy-fill text-warning me-2"></i>Top 5 sản phẩm bán chạy nhất</span>
+        <a href="@Url.Action("Index", "Product")" class="btn btn-outline-dark btn-sm rounded-pill px-3">Xem kho sản phẩm</a>
     </div>
-    <div class="col-6 col-md-4 col-lg-2">
-        <a href="@Url.Action("Index", "Order", new { status = "CancelRequested" })" class="text-decoration-none">
-            <div class="card rounded-4 shadow-sm p-3 h-100 @(cancelReqCount > 0 ? "border border-danger bg-danger bg-opacity-10" : "border-0")">
-                <small class="@(cancelReqCount > 0 ? "text-danger fw-semibold" : "text-muted")">Yêu cầu hủy</small>
-                <strong class="fs-4 text-danger">@cancelReqCount</strong>
-            </div>
-        </a>
-    </div>
-    <div class="col-6 col-md-4 col-lg-2">
-        <a href="@Url.Action("Index", "Order", new { status = OrderStatus.Confirmed })" class="text-decoration-none">
-            <div class="card border-0 rounded-4 shadow-sm p-3 h-100">
-                <small class="text-muted">Đã xác nhận</small>
-                <strong class="fs-4 text-primary">@ViewBag.DonDaXacNhan</strong>
-            </div>
-        </a>
-    </div>
-    <div class="col-6 col-md-4 col-lg-2">
-        <a href="@Url.Action("Index", "Order", new { status = OrderStatus.Shipping })" class="text-decoration-none">
-            <div class="card border-0 rounded-4 shadow-sm p-3 h-100">
-                <small class="text-muted">Đang giao</small>
-                <strong class="fs-4 text-info">@ViewBag.DonDangGiao</strong>
-            </div>
-        </a>
-    </div>
-    <div class="col-6 col-md-4 col-lg-2">
-        <a href="@Url.Action("Index", "Order", new { status = OrderStatus.Completed })" class="text-decoration-none">
-            <div class="card border-0 rounded-4 shadow-sm p-3 h-100">
-                <small class="text-muted">Hoàn thành</small>
-                <strong class="fs-4 text-success">@ViewBag.DonHoanThanh</strong>
-            </div>
-        </a>
-    </div>
-    <div class="col-6 col-md-4 col-lg-2">
-        <a href="@Url.Action("Index", "Order", new { status = OrderStatus.Cancelled })" class="text-decoration-none">
-            <div class="card border-0 rounded-4 shadow-sm p-3 h-100">
-                <small class="text-muted">Đã hủy</small>
-                <strong class="fs-4 text-danger">@ViewBag.DonDaHuy</strong>
-            </div>
-        </a>
+    <div class="card-body p-4">
+        <canvas id="topProductsChart" height="75"></canvas>
     </div>
 </div>
 
 <!-- Đơn hàng gần đây -->
 <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
     <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center">
-        <span class="fw-bold">10 đơn hàng mới nhất</span>
+        <span class="fw-bold">Đơn hàng mới nhất</span>
         <a href="@Url.Action("Index", "Order")" class="btn btn-dark btn-sm rounded-pill px-3">Quản lý tất cả đơn</a>
     </div>
     <div class="table-responsive">
@@ -250,3 +223,103 @@
         </table>
     </div>
 </div>
+
+@section scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            if (typeof Chart === 'undefined') return;
+
+            var dates = @Html.Raw(ViewBag.ChartDatesJson ?? "[]");
+            var revenues = @Html.Raw(ViewBag.ChartRevenueJson ?? "[]");
+            var imports = @Html.Raw(ViewBag.ChartImportJson ?? "[]");
+            var statusLabels = @Html.Raw(ViewBag.ChartStatusLabelsJson ?? "[]");
+            var statusValues = @Html.Raw(ViewBag.ChartStatusValuesJson ?? "[]");
+            var topNames = @Html.Raw(ViewBag.ChartTopNamesJson ?? "[]");
+            var topQty = @Html.Raw(ViewBag.ChartTopQtyJson ?? "[]");
+
+            // 1. Biểu đồ Doanh thu vs Chi nhập kho
+            var revCanvas = document.getElementById('revenueImportChart');
+            if (revCanvas) {
+                new Chart(revCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels: dates,
+                        datasets: [
+                            {
+                                label: 'Doanh thu thực thu (VNĐ)',
+                                data: revenues,
+                                backgroundColor: 'rgba(25, 135, 84, 0.85)',
+                                borderRadius: 6
+                            },
+                            {
+                                label: 'Chi nhập kho (VNĐ)',
+                                data: imports,
+                                backgroundColor: 'rgba(13, 110, 253, 0.75)',
+                                borderRadius: 6
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { position: 'top' } },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function (val) {
+                                        return Number(val).toLocaleString('vi-VN') + '₫';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // 2. Biểu đồ tròn trạng thái đơn hàng
+            var stCanvas = document.getElementById('orderStatusChart');
+            if (stCanvas) {
+                new Chart(stCanvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels: statusLabels,
+                        datasets: [{
+                            data: statusValues,
+                            backgroundColor: ['#ffc107', '#fd7e14', '#0d6efd', '#0dcaf0', '#198754', '#dc3545']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { position: 'bottom' } }
+                    }
+                });
+            }
+
+            // 3. Biểu đồ cột ngang Top 5 sản phẩm bán chạy
+            var topCanvas = document.getElementById('topProductsChart');
+            if (topCanvas) {
+                new Chart(topCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels: topNames.length ? topNames : ['Chưa có dữ liệu bán hàng'],
+                        datasets: [{
+                            label: 'Số lượng đã bán',
+                            data: topQty.length ? topQty : [0],
+                            backgroundColor: 'rgba(33, 37, 41, 0.85)',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { beginAtZero: true, ticks: { stepSize: 1 } }
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
+}

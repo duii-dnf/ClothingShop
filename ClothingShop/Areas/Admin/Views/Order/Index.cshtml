@@ -4,6 +4,9 @@
 @{
     ViewBag.Title = "Quản lý đơn hàng";
     int cancelReqCount = ViewBag.CancelRequestCount != null ? (int)ViewBag.CancelRequestCount : 0;
+    int currentPage = ViewBag.CurrentPage != null ? (int)ViewBag.CurrentPage : 1;
+    int totalPages = ViewBag.TotalPages != null ? (int)ViewBag.TotalPages : 1;
+    int totalCount = ViewBag.TotalCount != null ? (int)ViewBag.TotalCount : Model.Count();
 }
 
 @if (cancelReqCount > 0)
@@ -109,4 +112,33 @@
             </tbody>
         </table>
     </div>
+
+    @if (totalPages > 1)
+    {
+        <div class="card-footer bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="small text-muted">Tổng <strong>@totalCount</strong> đơn hàng &bull; Trang @currentPage / @totalPages</div>
+            <nav aria-label="Phân trang đơn hàng">
+                <ul class="pagination pagination-sm mb-0 gap-1">
+                    <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                        <a class="page-link rounded-pill px-3 text-dark" href="@Url.Action("Index", new { status = ViewBag.Status, keyword = ViewBag.Keyword, page = currentPage - 1 })">
+                            <i class="bi bi-chevron-left"></i> Trước
+                        </a>
+                    </li>
+                    @for (int i = 1; i <= totalPages; i++)
+                    {
+                        bool isCur = (i == currentPage);
+                        <li class="page-item @(isCur ? "active" : "")">
+                            <a class="page-link rounded-pill px-3 @(isCur ? "bg-dark border-dark text-white" : "text-dark")"
+                               href="@Url.Action("Index", new { status = ViewBag.Status, keyword = ViewBag.Keyword, page = i })">@i</a>
+                        </li>
+                    }
+                    <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                        <a class="page-link rounded-pill px-3 text-dark" href="@Url.Action("Index", new { status = ViewBag.Status, keyword = ViewBag.Keyword, page = currentPage + 1 })">
+                            Sau <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
 </div>

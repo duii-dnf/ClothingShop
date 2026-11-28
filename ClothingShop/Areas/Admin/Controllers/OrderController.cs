@@ -13,8 +13,11 @@ namespace ClothingShop.Areas.Admin.Controllers
         private ClothingShopDBEntities db = new ClothingShopDBEntities();
 
         // GET: Admin/Order
-        public ActionResult Index(string status, string keyword)
+        public ActionResult Index(string status, string keyword, int page = 1)
         {
+            const int pageSize = 10;
+            if (page < 1) page = 1;
+
             var orders = db.Orders.Include(o => o.User).Include(o => o.Coupon).AsQueryable();
 
             if (status == "CancelRequested")
@@ -34,13 +37,24 @@ namespace ClothingShop.Areas.Admin.Controllers
                 orders = orders.Where(o => o.ReceiverName.Contains(kw) || o.Phone.Contains(kw));
             }
 
+            int totalCount = orders.Count();
+            int totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+            if (totalPages < 1) totalPages = 1;
+            if (page > totalPages) page = totalPages;
+
             ViewBag.Status = status;
             ViewBag.Keyword = keyword;
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = totalPages;
+            ViewBag.TotalCount = totalCount;
             ViewBag.CancelRequestCount = db.Orders.Count(o => o.Status == OrderStatus.Pending
                                                               && o.Note != null
                                                               && o.Note.Contains("[YÊU CẦU HỦY"));
 
-            return View(orders.OrderByDescending(o => o.OrderDate).ToList());
+            return View(orders.OrderByDescending(o => o.OrderDate)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList());
         }
 
         // GET: Admin/Order/Details/5

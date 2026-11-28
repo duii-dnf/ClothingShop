@@ -1,0 +1,165 @@
+@model List<ClothingShop.Areas.Admin.Controllers.BackupFileInfo>
+@{
+    ViewBag.Title = "Sao lưu & Phục hồi CSDL";
+}
+
+<!-- Thông tin CSDL hiện tại -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="card border-0 rounded-4 shadow-sm h-100">
+            <div class="card-body p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="badge bg-dark rounded-pill px-3 py-1 mb-2">SQL SERVER BACKUP &amp; RESTORE</span>
+                        <h5 class="fw-bold mb-1">Cơ sở dữ liệu: <span class="text-primary">@ViewBag.DatabaseName</span></h5>
+                        <div class="small text-muted">
+                            <i class="bi bi-hdd-network me-1"></i>Máy chủ: <strong>@ViewBag.ServerName</strong>
+                        </div>
+                        <div class="small text-muted mt-1">
+                            <i class="bi bi-folder2-open me-1"></i>Thư mục lưu bản sao lưu: <code>@ViewBag.BackupDirectory</code>
+                        </div>
+                    </div>
+                    @using (Html.BeginForm("CreateBackup", "DatabaseBackup", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-dark rounded-pill px-4 fw-semibold">
+                            <i class="bi bi-database-fill-down me-1"></i>Tạo bản sao lưu (.bak) ngay
+                        </button>
+                    }
+                </div>
+
+                <hr class="my-3" />
+
+                <div class="row g-2 text-center">
+                    <div class="col-6 col-sm">
+                        <div class="bg-light rounded-3 p-2">
+                            <div class="small text-muted">Sản phẩm</div>
+                            <div class="fw-bold fs-5">@ViewBag.ProductCount</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm">
+                        <div class="bg-light rounded-3 p-2">
+                            <div class="small text-muted">Đơn hàng</div>
+                            <div class="fw-bold fs-5">@ViewBag.OrderCount</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm">
+                        <div class="bg-light rounded-3 p-2">
+                            <div class="small text-muted">Tài khoản</div>
+                            <div class="fw-bold fs-5">@ViewBag.UserCount</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm">
+                        <div class="bg-light rounded-3 p-2">
+                            <div class="small text-muted">Nhà cung cấp</div>
+                            <div class="fw-bold fs-5">@ViewBag.SupplierCount</div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm">
+                        <div class="bg-light rounded-3 p-2">
+                            <div class="small text-muted">Phiếu nhập</div>
+                            <div class="fw-bold fs-5">@ViewBag.ImportReceiptCount</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tải lên file .bak để phục hồi -->
+    <div class="col-lg-4">
+        <div class="card border-0 rounded-4 shadow-sm h-100">
+            <div class="card-header bg-white fw-bold py-3 px-4">
+                <i class="bi bi-upload text-danger me-2"></i>Phục hồi từ tệp .bak bên ngoài
+            </div>
+            <div class="card-body p-4 d-flex flex-column justify-content-between">
+                <p class="small text-muted mb-3">
+                    Chọn file sao lưu SQL Server (<code>.bak</code>) từ máy tính để ghi đè và phục hồi lại toàn bộ dữ liệu hệ thống.
+                </p>
+                @using (Html.BeginForm("UploadAndRestore", "DatabaseBackup", FormMethod.Post, new { enctype = "multipart/form-data", onsubmit = "return confirm('CẢNH BÁO: Phục hồi CSDL sẽ ghi đè toàn bộ dữ liệu hiện tại bằng bản sao lưu này. Bạn chắc chắn muốn tiếp tục?');" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <input type="file" name="backupFile" accept=".bak" class="form-control form-control-sm rounded-3" required />
+                    </div>
+                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill w-100 fw-semibold">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>Tải lên &amp; Phục hồi CSDL
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lưu ý an toàn -->
+<div class="alert alert-warning border-0 rounded-4 shadow-sm small mb-4">
+    <i class="bi bi-shield-exclamation me-2"></i>
+    <strong>Lưu ý:</strong> Chức năng sử dụng lệnh chuẩn SQL Server <code>BACKUP DATABASE ... TO DISK</code> và <code>RESTORE DATABASE ... FROM DISK WITH REPLACE</code>.
+    Nên tạo một bản sao lưu mới nhất trước khi thực hiện phục hồi để tránh mất dữ liệu phát sinh gần đây.
+</div>
+
+<!-- Danh sách các bản sao lưu hiện có -->
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+    <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-archive-fill me-2"></i>Danh sách bản sao lưu hiện có (@Model.Count)</span>
+        <span class="badge bg-light text-muted border">Định dạng SQL Server .bak</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-uppercase">
+                <tr>
+                    <th class="ps-4">Tên tệp sao lưu</th>
+                    <th>Thời gian tạo</th>
+                    <th class="text-end">Dung lượng</th>
+                    <th class="text-end pe-4">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-4">
+                            Chưa có bản sao lưu nào. Nhấn <strong>"Tạo bản sao lưu (.bak) ngay"</strong> ở trên để tạo bản đầu tiên.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var f in Model)
+                    {
+                        <tr>
+                            <td class="ps-4 fw-semibold">
+                                <i class="bi bi-file-earmark-zip text-primary me-2"></i>@f.FileName
+                            </td>
+                            <td class="small text-muted">@f.CreatedAt.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                            <td class="text-end small fw-semibold">@f.SizeFormatted</td>
+                            <td class="text-end pe-4 text-nowrap">
+                                <a href="@Url.Action("Download", new { fileName = f.FileName })" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                                    <i class="bi bi-download me-1"></i>Tải về
+                                </a>
+
+                                @using (Html.BeginForm("Restore", "DatabaseBackup", FormMethod.Post, new { @class = "d-inline", onsubmit = "return confirm('CẢNH BÁO: Phục hồi CSDL từ file " + f.FileName + " sẽ ghi đè toàn bộ dữ liệu hiện tại. Tiếp tục?');" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="fileName" value="@f.FileName" />
+                                    <button type="submit" class="btn btn-outline-warning btn-sm rounded-pill px-3 text-dark">
+                                        <i class="bi bi-arrow-counterclockwise me-1"></i>Phục hồi
+                                    </button>
+                                }
+
+                                @using (Html.BeginForm("Delete", "DatabaseBackup", FormMethod.Post, new { @class = "d-inline", onsubmit = "return confirm('Xóa vĩnh viễn file sao lưu " + f.FileName + "?');" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="fileName" value="@f.FileName" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

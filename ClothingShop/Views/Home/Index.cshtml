@@ -4,7 +4,7 @@
 }
 
 <!-- 1. Editorial Hero Carousel -->
-<div id="heroCarousel" class="carousel slide carousel-fade" data-bs-ride="carousel">
+<div id="heroCarousel" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="3500">
     <div class="carousel-indicators">
         <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="0" class="active"></button>
         <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="1"></button>
@@ -348,6 +348,18 @@
 @section scripts {
 <script>
     (function () {
+        // Khởi tạo Bootstrap 5 Carousel tự động chuyển slide mượt mà
+        var heroEl = document.getElementById('heroCarousel');
+        if (heroEl && window.bootstrap && window.bootstrap.Carousel) {
+            var carousel = window.bootstrap.Carousel.getOrCreateInstance(heroEl, {
+                interval: 3500,
+                ride: 'carousel',
+                pause: 'hover',
+                wrap: true
+            });
+            carousel.cycle();
+        }
+
         function copyToClipboard(text) {
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 return navigator.clipboard.writeText(text);

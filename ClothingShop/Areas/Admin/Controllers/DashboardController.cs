@@ -1,9 +1,11 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
 using System.Web.Mvc;
 using ClothingShop.Filters;
 using ClothingShop.Models;
+using Newtonsoft.Json;
 
 namespace ClothingShop.Areas.Admin.Controllers
 {
@@ -15,68 +17,130 @@ namespace ClothingShop.Areas.Admin.Controllers
         // GET: Admin/Dashboard
         public ActionResult Index(DateTime? fromDate, DateTime? toDate)
         {
-            var orders = db.Orders.AsQueryable();
+            var ordersQuery = db.Orders.AsQueryable();
+            var importsQuery = db.ImportReceipts.AsQueryable();
 
             if (fromDate.HasValue)
-                orders = orders.Where(o => o.OrderDate >= fromDate.Value);
+            {
+                ordersQuery = ordersQuery.Where(o => o.OrderDate >= fromDate.Value);
+                importsQuery = importsQuery.Where(r => r.CreatedAt >= fromDate.Value);
+            }
 
             if (toDate.HasValue)
             {
                 DateTime end = toDate.Value.Date.AddDays(1);
-                orders = orders.Where(o => o.OrderDate < end);
+                ordersQuery = ordersQuery.Where(o => o.OrderDate < end);
+                importsQuery = importsQuery.Where(r => r.CreatedAt < end);
             }
 
-            // Doanh thu thực thu: chỉ tính đơn Hoàn thành & Đã thanh toán (không dính đơn hoàn tiền)
-            ViewBag.TongDoanhThu = orders
-                .Where(o => o.Status == OrderStatus.Completed && o.PaymentStatus == "Paid")
-                .Sum(o => (decimal?)o.TotalAmount) ?? 0m;
+            var ordersList = ordersQuery.Include(o => o.User).ToList();
+            var importsList = importsQuery.ToList();
 
-            // Thống kê hoàn tiền (đơn chuyển khoản đã duyệt hủy)
-            ViewBag.TongTienDaHoan = orders
+            // 1. KPI cốt lõi (gọn gàng, chỉ 4 thẻ chính)
+            decimal revenue = ordersList
+                .Where(o => o.Status == OrderStatus.Completed && o.PaymentStatus == "Paid")
+                .Sum(o => o.TotalAmount);
+            decimal refundedAmount = ordersList
                 .Where(o => o.Status == OrderStatus.Cancelled && o.PaymentStatus == "Refunded")
-                .Sum(o => (decimal?)o.TotalAmount) ?? 0m;
-            ViewBag.DonDaHoanTien = orders
+                .Sum(o => o.TotalAmount);
+            int refundedCount = ordersList
                 .Count(o => o.Status == OrderStatus.Cancelled && o.PaymentStatus == "Refunded");
 
-            ViewBag.TongDonHang = orders.Count();
+            int donChoXacNhan = ordersList.Count(o => o.Status == OrderStatus.Pending
+                && (o.Note == null || !o.Note.Contains("[YÊU CẦU HỦY")));
+            int donYeuCauHuy = ordersList.Count(o => o.Status == OrderStatus.Pending
+                && o.Note != null && o.Note.Contains("[YÊU CẦU HỦY"));
+            int donDaXacNhan = ordersList.Count(o => o.Status == OrderStatus.Confirmed);
+            int donDangGiao = ordersList.Count(o => o.Status == OrderStatus.Shipping);
+            int donHoanThanh = ordersList.Count(o => o.Status == OrderStatus.Completed);
+            int donDaHuy = ordersList.Count(o => o.Status == OrderStatus.Cancelled);
 
-            // Tách riêng đơn Chờ xác nhận thường và đơn Yêu cầu hủy để tổng 6 ô khớp 100% với Tổng đơn hàng
-            ViewBag.DonChoXacNhan = orders.Count(o => o.Status == OrderStatus.Pending
-                                                      && (o.Note == null || !o.Note.Contains("[YÊU CẦU HỦY")));
-            ViewBag.DonYeuCauHuy = orders.Count(o => o.Status == OrderStatus.Pending
-                                                     && o.Note != null
-                                                     && o.Note.Contains("[YÊU CẦU HỦY"));
-            ViewBag.DonDaXacNhan = orders.Count(o => o.Status == OrderStatus.Confirmed);
-            ViewBag.DonDangGiao = orders.Count(o => o.Status == OrderStatus.Shipping);
-            ViewBag.DonHoanThanh = orders.Count(o => o.Status == OrderStatus.Completed);
-            ViewBag.DonDaHuy = orders.Count(o => o.Status == OrderStatus.Cancelled);
+            ViewBag.TongDoanhThu = revenue;
+            ViewBag.TongTienDaHoan = refundedAmount;
+            ViewBag.DonDaHoanTien = refundedCount;
+            ViewBag.TongDonHang = ordersList.Count;
+            ViewBag.DonChoXacNhan = donChoXacNhan;
+            ViewBag.DonYeuCauHuy = donYeuCauHuy;
+            ViewBag.DonDaXacNhan = donDaXacNhan;
+            ViewBag.DonDangGiao = donDangGiao;
+            ViewBag.DonHoanThanh = donHoanThanh;
+            ViewBag.DonDaHuy = donDaHuy;
 
             ViewBag.TongSanPham = db.Products.Count(p => p.IsActive);
             ViewBag.TongKhachHang = db.Users.Count(u => u.Role == AppRoles.Customer);
             ViewBag.TongNhaCungCap = db.Suppliers.Count(s => s.IsActive);
 
-            var imports = db.ImportReceipts.AsQueryable();
-            if (fromDate.HasValue)
-                imports = imports.Where(r => r.CreatedAt >= fromDate.Value);
-            if (toDate.HasValue)
-            {
-                DateTime endImport = toDate.Value.Date.AddDays(1);
-                imports = imports.Where(r => r.CreatedAt < endImport);
-            }
             ViewBag.PhieuNhapChoDuyet = db.ImportReceipts.Count(r => r.Status == ImportReceiptStatus.Pending);
-            ViewBag.TongChiNhapHang = imports
+            ViewBag.TongChiNhapHang = importsList
                 .Where(r => r.Status == ImportReceiptStatus.Approved)
-                .Sum(r => (decimal?)r.TotalAmount) ?? 0m;
+                .Sum(r => r.TotalAmount);
             ViewBag.CongNoNCC = db.ImportReceipts
                 .Where(r => r.Status == ImportReceiptStatus.Approved)
                 .Sum(r => (decimal?)(r.TotalAmount - r.PaidAmount)) ?? 0m;
 
+            // 2. Dữ liệu biểu đồ Doanh thu vs Chi nhập kho theo ngày (server-side JSON, 0 AJAX)
+            var revenueByDate = ordersList
+                .Where(o => o.Status == OrderStatus.Completed && o.PaymentStatus == "Paid")
+                .GroupBy(o => o.OrderDate.Date)
+                .ToDictionary(g => g.Key, g => g.Sum(x => x.TotalAmount));
+
+            var importByDate = importsList
+                .Where(r => r.Status == ImportReceiptStatus.Approved)
+                .GroupBy(r => r.CreatedAt.Date)
+                .ToDictionary(g => g.Key, g => g.Sum(x => x.TotalAmount));
+
+            var allDates = revenueByDate.Keys
+                .Union(importByDate.Keys)
+                .OrderBy(d => d)
+                .ToList();
+
+            if (!allDates.Any())
+            {
+                allDates.Add(DateTime.Today);
+            }
+
+            ViewBag.ChartDatesJson = JsonConvert.SerializeObject(allDates.Select(d => d.ToString("dd/MM")).ToList());
+            ViewBag.ChartRevenueJson = JsonConvert.SerializeObject(allDates.Select(d => revenueByDate.ContainsKey(d) ? revenueByDate[d] : 0m).ToList());
+            ViewBag.ChartImportJson = JsonConvert.SerializeObject(allDates.Select(d => importByDate.ContainsKey(d) ? importByDate[d] : 0m).ToList());
+
+            // 3. Dữ liệu biểu đồ tròn Tỷ lệ trạng thái đơn hàng
+            ViewBag.ChartStatusLabelsJson = JsonConvert.SerializeObject(new[]
+            {
+                "Chờ xác nhận", "Yêu cầu hủy", "Đã xác nhận", "Đang giao", "Hoàn thành", "Đã hủy"
+            });
+            ViewBag.ChartStatusValuesJson = JsonConvert.SerializeObject(new[]
+            {
+                donChoXacNhan, donYeuCauHuy, donDaXacNhan, donDangGiao, donHoanThanh, donDaHuy
+            });
+
+            // 4. Dữ liệu biểu đồ Top 5 sản phẩm bán chạy nhất
+            var validOrderIds = ordersList
+                .Where(o => o.Status != OrderStatus.Cancelled)
+                .Select(o => o.OrderId)
+                .ToList();
+
+            var topProducts = db.OrderDetails
+                .Include(od => od.Product)
+                .Where(od => validOrderIds.Contains(od.OrderId))
+                .GroupBy(od => od.Product.Name)
+                .Select(g => new
+                {
+                    Name = g.Key,
+                    Qty = g.Sum(x => x.Quantity)
+                })
+                .OrderByDescending(x => x.Qty)
+                .Take(5)
+                .ToList();
+
+            ViewBag.ChartTopNamesJson = JsonConvert.SerializeObject(topProducts.Select(x => x.Name).ToList());
+            ViewBag.ChartTopQtyJson = JsonConvert.SerializeObject(topProducts.Select(x => x.Qty).ToList());
+
             ViewBag.FromDate = fromDate;
             ViewBag.ToDate = toDate;
 
-            var recentOrders = orders.Include(o => o.User)
+            var recentOrders = ordersList
                 .OrderByDescending(o => o.OrderDate)
-                .Take(10)
+                .Take(8)
                 .ToList();
 
             return View(recentOrders);
