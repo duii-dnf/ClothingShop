@@ -2,10 +2,20 @@
 @using ClothingShop.Services
 @{
     ViewBag.Title = "Quản lý sản phẩm";
+    int currentPage = ViewBag.CurrentPage != null ? (int)ViewBag.CurrentPage : 1;
+    int totalPages = ViewBag.TotalPages != null ? (int)ViewBag.TotalPages : 1;
+    int totalCount = ViewBag.TotalCount != null ? (int)ViewBag.TotalCount : Model.Count();
+    int pageSize = ViewBag.PageSize != null ? (int)ViewBag.PageSize : 10;
+    string keyword = ViewBag.Keyword as string;
+    int? selectedCategoryId = ViewBag.SelectedCategoryId as int?;
+    int fromItem = totalCount == 0 ? 0 : ((currentPage - 1) * pageSize) + 1;
+    int toItem = Math.Min(currentPage * pageSize, totalCount);
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-    <div class="text-muted small">Tổng cộng <strong>@Model.Count()</strong> sản phẩm trong danh sách</div>
+    <div class="text-muted small">
+        Hiển thị <strong>@fromItem&ndash;@toItem</strong> / tổng <strong>@totalCount</strong> sản phẩm (Trang <strong>@currentPage/@totalPages</strong>)
+    </div>
     <a href="@Url.Action("Create")" class="btn btn-dark rounded-pill px-4 fw-semibold">
         <i class="bi bi-plus-lg me-1"></i>Thêm sản phẩm mới
     </a>
@@ -14,7 +24,7 @@
 <form method="get" class="card border-0 rounded-4 shadow-sm p-3 mb-4">
     <div class="row g-2 align-items-center">
         <div class="col-md-5">
-            <input type="text" name="keyword" value="@ViewBag.Keyword" class="form-control form-control-sm rounded-pill px-3" placeholder="Tìm theo tên sản phẩm..." />
+            <input type="text" name="keyword" value="@keyword" class="form-control form-control-sm rounded-pill px-3" placeholder="Tìm theo tên sản phẩm..." />
         </div>
         <div class="col-md-4">
             @Html.DropDownList("categoryId", null, "-- Tất cả loại sản phẩm --", new { @class = "form-select form-select-sm rounded-pill" })
@@ -40,54 +50,94 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var item in Model)
+                @if (!Model.Any())
                 {
-                    string img = string.IsNullOrEmpty(item.ImageUrl)
-                        ? Url.Content("~/Content/images/products/default.jpg")
-                        : (item.ImageUrl.StartsWith("http") || item.ImageUrl.StartsWith("/")
-                            ? item.ImageUrl
-                            : Url.Content("~/Content/images/products/" + item.ImageUrl));
                     <tr>
-                        <td class="ps-4 py-3">
-                            <div class="d-flex align-items-center gap-3">
-                                <img src="@img" alt="@item.Name" width="52" height="68" class="rounded-3 border" />
-                                <div>
-                                    <div class="fw-bold">@item.Name</div>
-                                    <div class="small text-muted mt-1">
-                                        <span class="badge bg-light text-dark border rounded-pill">@item.Gender</span>
-                                        @if (item.IsNew) { <span class="badge bg-dark rounded-pill">NEW</span> }
-                                        @if (item.IsFeatured) { <span class="badge bg-warning text-dark rounded-pill">HOT</span> }
+                        <td colspan="6" class="text-center text-muted py-4">Không tìm thấy sản phẩm phù hợp.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model)
+                    {
+                        string img = string.IsNullOrEmpty(item.ImageUrl)
+                            ? Url.Content("~/Content/images/products/default.jpg")
+                            : (item.ImageUrl.StartsWith("http") || item.ImageUrl.StartsWith("/")
+                                ? item.ImageUrl
+                                : Url.Content("~/Content/images/products/" + item.ImageUrl));
+                        <tr>
+                            <td class="ps-4 py-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <img src="@img" alt="@item.Name" width="52" height="68" class="rounded-3 border" />
+                                    <div>
+                                        <div class="fw-bold">@item.Name</div>
+                                        <div class="small text-muted mt-1">
+                                            <span class="badge bg-light text-dark border rounded-pill">@item.Gender</span>
+                                            @if (item.IsNew) { <span class="badge bg-dark rounded-pill">NEW</span> }
+                                            @if (item.IsFeatured) { <span class="badge bg-warning text-dark rounded-pill">HOT</span> }
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        </td>
-                        <td class="small">@(item.Category != null ? item.Category.Name : "-")</td>
-                        <td class="text-end">
-                            @if (item.DiscountPrice.HasValue && item.DiscountPrice.Value < item.Price)
-                            {
-                                <div class="fw-bold text-danger">@PriceFormatter.Vnd(item.DiscountPrice)</div>
-                                <small class="text-muted text-decoration-line-through">@PriceFormatter.Vnd(item.Price)</small>
-                            }
-                            else
-                            {
-                                <div class="fw-bold">@PriceFormatter.Vnd(item.Price)</div>
-                            }
-                        </td>
-                        <td class="text-center">
-                            <span class="badge @(item.Stock > 5 ? "bg-light text-dark border" : "bg-danger") rounded-pill px-3">@item.Stock</span>
-                        </td>
-                        <td class="text-center">
-                            <span class="badge @(item.IsActive ? "bg-success" : "bg-secondary") rounded-pill px-3">@(item.IsActive ? "Đang bán" : "Đã ẩn")</span>
-                        </td>
-                        <td class="text-end pe-4 text-nowrap">
-                            <a href="@Url.Action("Details", new { id = item.ProductId })" class="btn btn-outline-secondary btn-sm rounded-pill">Xem</a>
-                            <a href="@Url.Action("Variants", new { id = item.ProductId })" class="btn btn-outline-dark btn-sm rounded-pill">Kho / Size</a>
-                            <a href="@Url.Action("Edit", new { id = item.ProductId })" class="btn btn-outline-primary btn-sm rounded-pill">Sửa</a>
-                            <a href="@Url.Action("Delete", new { id = item.ProductId })" class="btn btn-outline-danger btn-sm rounded-pill">Xóa</a>
-                        </td>
-                    </tr>
+                            </td>
+                            <td class="small">@(item.Category != null ? item.Category.Name : "-")</td>
+                            <td class="text-end">
+                                @if (item.DiscountPrice.HasValue && item.DiscountPrice.Value < item.Price)
+                                {
+                                    <div class="fw-bold text-danger">@PriceFormatter.Vnd(item.DiscountPrice)</div>
+                                    <small class="text-muted text-decoration-line-through">@PriceFormatter.Vnd(item.Price)</small>
+                                }
+                                else
+                                {
+                                    <div class="fw-bold">@PriceFormatter.Vnd(item.Price)</div>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <span class="badge @(item.Stock > 5 ? "bg-light text-dark border" : "bg-danger") rounded-pill px-3">@item.Stock</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge @(item.IsActive ? "bg-success" : "bg-secondary") rounded-pill px-3">@(item.IsActive ? "Đang bán" : "Đã ẩn")</span>
+                            </td>
+                            <td class="text-end pe-4 text-nowrap">
+                                <a href="@Url.Action("Details", new { id = item.ProductId })" class="btn btn-outline-secondary btn-sm rounded-pill">Xem</a>
+                                <a href="@Url.Action("Variants", new { id = item.ProductId })" class="btn btn-outline-dark btn-sm rounded-pill">Kho / Size</a>
+                                <a href="@Url.Action("Edit", new { id = item.ProductId })" class="btn btn-outline-primary btn-sm rounded-pill">Sửa</a>
+                                <a href="@Url.Action("Delete", new { id = item.ProductId })" class="btn btn-outline-danger btn-sm rounded-pill">Xóa</a>
+                            </td>
+                        </tr>
+                    }
                 }
             </tbody>
         </table>
     </div>
+
+    @if (totalPages > 1)
+    {
+        <div class="card-footer bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="small text-muted">Trang @currentPage / @totalPages</div>
+            <nav aria-label="Phân trang sản phẩm">
+                <ul class="pagination pagination-sm mb-0 gap-1">
+                    <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                        <a class="page-link rounded-pill px-3 text-dark"
+                           href="@Url.Action("Index", new { keyword = keyword, categoryId = selectedCategoryId, page = currentPage - 1 })">
+                            <i class="bi bi-chevron-left"></i> Trước
+                        </a>
+                    </li>
+                    @for (int i = 1; i <= totalPages; i++)
+                    {
+                        bool isCur = (i == currentPage);
+                        <li class="page-item @(isCur ? "active" : "")">
+                            <a class="page-link rounded-pill px-3 @(isCur ? "bg-dark border-dark text-white" : "text-dark")"
+                               href="@Url.Action("Index", new { keyword = keyword, categoryId = selectedCategoryId, page = i })">@i</a>
+                        </li>
+                    }
+                    <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                        <a class="page-link rounded-pill px-3 text-dark"
+                           href="@Url.Action("Index", new { keyword = keyword, categoryId = selectedCategoryId, page = currentPage + 1 })">
+                            Sau <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
 </div>

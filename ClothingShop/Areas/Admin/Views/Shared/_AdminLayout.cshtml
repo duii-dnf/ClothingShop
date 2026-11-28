@@ -20,7 +20,12 @@
             <aside class="col-md-3 col-lg-2 bg-dark text-white p-3 d-flex flex-column">
                 <a href="@Url.Action("Index", currentUser != null && currentUser.IsAdmin ? "Dashboard" : "Order", new { area = "Admin" })"
                    class="text-white text-decoration-none pb-3 mb-3 border-bottom border-secondary border-opacity-25 d-flex align-items-center gap-2">
-                    <span class="badge bg-warning text-dark rounded-3 px-2 py-1 fw-bold">AU</span>
+                    <svg width="34" height="34" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <rect width="36" height="36" rx="8" fill="#FFC107" />
+                        <path d="M18 10.5C18 9.12 19.12 8 20.5 8C21.88 8 23 9.12 23 10.5C23 11.74 22.05 12.76 20.82 12.95L18 13.8V15.4" stroke="#111111" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" />
+                        <path d="M18 15.4L8.5 21.8C7.85 22.24 8.16 23.25 8.95 23.25H27.05C27.84 23.25 28.15 22.24 27.5 21.8L18 15.4Z" stroke="#111111" stroke-width="1.65" stroke-linejoin="round" />
+                        <path d="M14.5 26.75H21.5" stroke="#111111" stroke-width="1.35" stroke-linecap="round" opacity="0.7" />
+                    </svg>
                     <span class="d-flex flex-column lh-1">
                         <span class="fw-bold fs-5 text-white">AURELIA<span class="text-danger">.</span></span>
                         <small class="text-white-50 text-uppercase">STUDIO</small>
@@ -83,6 +88,12 @@
                             <a href="@Url.Action("Index", "User", new { area = "Admin" })"
                                class="nav-link rounded-3 @(currentCtrl == "User" ? "bg-warning text-dark fw-bold" : "text-white-50")">
                                 <i class="bi bi-people-fill me-2"></i>Tài khoản &amp; Quyền
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="@Url.Action("Index", "DatabaseBackup", new { area = "Admin" })"
+                               class="nav-link rounded-3 @(currentCtrl == "DatabaseBackup" ? "bg-warning text-dark fw-bold" : "text-white-50")">
+                                <i class="bi bi-database-fill-down me-2"></i>Sao lưu &amp; Phục hồi
                             </a>
                         </li>
                     }

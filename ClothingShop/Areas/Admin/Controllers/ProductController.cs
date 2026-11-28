@@ -15,8 +15,11 @@ namespace ClothingShop.Areas.Admin.Controllers
         private ClothingShopDBEntities db = new ClothingShopDBEntities();
 
         // GET: Admin/Product
-        public ActionResult Index(string keyword, int? categoryId)
+        public ActionResult Index(string keyword, int? categoryId, int page = 1)
         {
+            const int pageSize = 10;
+            if (page < 1) page = 1;
+
             var products = db.Products
                 .Include(p => p.Category)
                 .Include(p => p.ProductVariants)
@@ -28,10 +31,26 @@ namespace ClothingShop.Areas.Admin.Controllers
             if (categoryId.HasValue)
                 products = products.Where(p => p.CategoryId == categoryId.Value);
 
-            ViewBag.CategoryId = new SelectList(db.Categories.OrderBy(c => c.Name), "CategoryId", "Name", categoryId);
-            ViewBag.Keyword = keyword;
+            int totalCount = products.Count();
+            int totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+            if (totalPages < 1) totalPages = 1;
+            if (page > totalPages) page = totalPages;
 
-            return View(products.OrderByDescending(p => p.ProductId).ToList());
+            var pagedList = products
+                .OrderByDescending(p => p.ProductId)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            ViewBag.CategoryId = new SelectList(db.Categories.OrderBy(c => c.Name), "CategoryId", "Name", categoryId);
+            ViewBag.SelectedCategoryId = categoryId;
+            ViewBag.Keyword = keyword;
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = totalPages;
+            ViewBag.TotalCount = totalCount;
+            ViewBag.PageSize = pageSize;
+
+            return View(pagedList);
         }
 
         // GET: Admin/Product/Details/5

@@ -15,8 +15,11 @@ namespace ClothingShop.Areas.Admin.Controllers
         private readonly ClothingShopDBEntities db = new ClothingShopDBEntities();
 
         // GET: Admin/ImportReceipt (Admin & Staff đều xem được)
-        public ActionResult Index(string status, string keyword)
+        public ActionResult Index(string status, string keyword, int page = 1)
         {
+            const int pageSize = 10;
+            if (page < 1) page = 1;
+
             var all = db.ImportReceipts.ToList();
             ViewBag.PendingCount = all.Count(r => r.Status == ImportReceiptStatus.Pending);
             ViewBag.ApprovedCount = all.Count(r => r.Status == ImportReceiptStatus.Approved);
@@ -41,8 +44,20 @@ namespace ClothingShop.Areas.Admin.Controllers
                 ViewBag.Keyword = kw;
             }
 
+            int totalCount = query.Count();
+            int totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+            if (totalPages < 1) totalPages = 1;
+            if (page > totalPages) page = totalPages;
+
             ViewBag.Status = status;
-            return View(query.OrderByDescending(r => r.CreatedAt).ToList());
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = totalPages;
+            ViewBag.TotalCount = totalCount;
+
+            return View(query.OrderByDescending(r => r.CreatedAt)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList());
         }
 
         // GET: Admin/ImportReceipt/Details/5
