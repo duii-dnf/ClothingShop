@@ -126,7 +126,9 @@
     // Live preview: URL input
     document.getElementById('imgUrlInput').addEventListener('input', function () {
         var url = this.value.trim();
-        if (url) document.getElementById('imgPreview').src = url;
+        if (url) {
+            document.getElementById('imgPreview').src = (url.indexOf('http') === 0 || url.indexOf('/') === 0) ? url : '/Content/images/products/' + url;
+        }
     });
     // Live preview: file upload
     document.getElementById('fileUploadInput').addEventListener('change', function () {

@@ -84,20 +84,20 @@
                 </button>
                 <div class="collapse show" id="catMenuCollapse">
                     <div class="list-group list-group-flush">
-                        <a href="@Url.Action("Index", "Product")" class="list-group-item list-group-item-action border-0 @(categoryId == null ? "bg-dark text-white fw-semibold" : "")">
+                        <a href="@Url.Action("Index", "Product")" class="list-group-item list-group-item-action border-0 category-filter-link @(categoryId == null ? "bg-dark text-white fw-semibold" : "")">
                             Tất cả sản phẩm
                         </a>
                         @foreach (var root in rootCategories)
                         {
                             var children = allCategories.Where(c => c.ParentId == root.CategoryId).ToList();
                             <a href="@Url.Action("Index", "Product", new { categoryId = root.CategoryId })"
-                               class="list-group-item list-group-item-action border-0 fw-semibold @(categoryId == root.CategoryId ? "bg-dark text-white" : "")">
+                               class="list-group-item list-group-item-action border-0 fw-semibold category-filter-link @(categoryId == root.CategoryId ? "bg-dark text-white" : "")">
                                 @root.Name
                             </a>
                             foreach (var child in children)
                             {
                                 <a href="@Url.Action("Index", "Product", new { categoryId = child.CategoryId })"
-                                   class="list-group-item list-group-item-action border-0 ps-4 small @(categoryId == child.CategoryId ? "bg-dark text-white fw-semibold" : "text-muted")">
+                                   class="list-group-item list-group-item-action border-0 ps-4 small category-filter-link @(categoryId == child.CategoryId ? "bg-dark text-white fw-semibold" : "text-muted")">
                                     &bull; @child.Name
                                 </a>
                             }

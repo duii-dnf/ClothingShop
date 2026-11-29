@@ -38,38 +38,38 @@
                     {
                         <li class="nav-item">
                             <a href="@Url.Action("Index", "Dashboard", new { area = "Admin" })"
-                               class="nav-link rounded-3 @(currentCtrl == "Dashboard" ? "bg-warning text-dark fw-bold" : "text-white-50")">
+                               class="nav-link rounded-3 admin-sidebar-link @(currentCtrl == "Dashboard" ? "bg-warning text-dark fw-bold" : "text-white-50")">
                                 <i class="bi bi-bar-chart-line-fill me-2"></i>Thống kê doanh thu
                             </a>
                         </li>
                     }
                     <li class="nav-item">
                         <a href="@Url.Action("Index", "Category", new { area = "Admin" })"
-                           class="nav-link rounded-3 @(currentCtrl == "Category" ? "bg-warning text-dark fw-bold" : "text-white-50")">
+                           class="nav-link rounded-3 admin-sidebar-link @(currentCtrl == "Category" ? "bg-warning text-dark fw-bold" : "text-white-50")">
                             <i class="bi bi-grid-fill me-2"></i>Loại sản phẩm
                         </a>
                     </li>
                     <li class="nav-item">
                         <a href="@Url.Action("Index", "Product", new { area = "Admin" })"
-                           class="nav-link rounded-3 @(currentCtrl == "Product" ? "bg-warning text-dark fw-bold" : "text-white-50")">
+                           class="nav-link rounded-3 admin-sidebar-link @(currentCtrl == "Product" ? "bg-warning text-dark fw-bold" : "text-white-50")">
                             <i class="bi bi-box-seam-fill me-2"></i>Sản phẩm &amp; Kho
                         </a>
                     </li>
                     <li class="nav-item">
                         <a href="@Url.Action("Index", "ImportReceipt", new { area = "Admin" })"
-                           class="nav-link rounded-3 @(currentCtrl == "ImportReceipt" ? "bg-warning text-dark fw-bold" : "text-white-50")">
+                           class="nav-link rounded-3 admin-sidebar-link @(currentCtrl == "ImportReceipt" ? "bg-warning text-dark fw-bold" : "text-white-50")">
                             <i class="bi bi-box-arrow-in-down me-2"></i>Phiếu nhập kho
                         </a>
                     </li>
                     <li class="nav-item">
                         <a href="@Url.Action("Index", "Supplier", new { area = "Admin" })"
-                           class="nav-link rounded-3 @(currentCtrl == "Supplier" ? "bg-warning text-dark fw-bold" : "text-white-50")">
+                           class="nav-link rounded-3 admin-sidebar-link @(currentCtrl == "Supplier" ? "bg-warning text-dark fw-bold" : "text-white-50")">
                             <i class="bi bi-buildings-fill me-2"></i>Nhà cung cấp
                         </a>
                     </li>
                     <li class="nav-item">
                         <a href="@Url.Action("Index", "Order", new { area = "Admin" })"
-                           class="nav-link rounded-3 @(currentCtrl == "Order" ? "bg-warning text-dark fw-bold" : "text-white-50")">
+                           class="nav-link rounded-3 admin-sidebar-link @(currentCtrl == "Order" ? "bg-warning text-dark fw-bold" : "text-white-50")">
                             <i class="bi bi-receipt-cutoff me-2"></i>Đơn hàng
                         </a>
                     </li>
@@ -80,19 +80,19 @@
                         </li>
                         <li class="nav-item">
                             <a href="@Url.Action("Index", "Coupon", new { area = "Admin" })"
-                               class="nav-link rounded-3 @(currentCtrl == "Coupon" ? "bg-warning text-dark fw-bold" : "text-white-50")">
+                               class="nav-link rounded-3 admin-sidebar-link @(currentCtrl == "Coupon" ? "bg-warning text-dark fw-bold" : "text-white-50")">
                                 <i class="bi bi-ticket-perforated-fill me-2"></i>Khuyến mãi
                             </a>
                         </li>
                         <li class="nav-item">
                             <a href="@Url.Action("Index", "User", new { area = "Admin" })"
-                               class="nav-link rounded-3 @(currentCtrl == "User" ? "bg-warning text-dark fw-bold" : "text-white-50")">
+                               class="nav-link rounded-3 admin-sidebar-link @(currentCtrl == "User" ? "bg-warning text-dark fw-bold" : "text-white-50")">
                                 <i class="bi bi-people-fill me-2"></i>Tài khoản &amp; Quyền
                             </a>
                         </li>
                         <li class="nav-item">
                             <a href="@Url.Action("Index", "DatabaseBackup", new { area = "Admin" })"
-                               class="nav-link rounded-3 @(currentCtrl == "DatabaseBackup" ? "bg-warning text-dark fw-bold" : "text-white-50")">
+                               class="nav-link rounded-3 admin-sidebar-link @(currentCtrl == "DatabaseBackup" ? "bg-warning text-dark fw-bold" : "text-white-50")">
                                 <i class="bi bi-database-fill-down me-2"></i>Sao lưu &amp; Phục hồi
                             </a>
                         </li>

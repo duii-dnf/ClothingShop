@@ -114,7 +114,9 @@
                 <span class="badge bg-light text-muted border">Đơn vị: VNĐ</span>
             </div>
             <div class="card-body p-4">
-                <canvas id="revenueImportChart" height="120"></canvas>
+                <div class="position-relative w-100">
+                    <canvas id="revenueImportChart"></canvas>
+                </div>
             </div>
         </div>
     </div>
@@ -124,8 +126,10 @@
             <div class="card-header bg-white py-3 px-4">
                 <span class="fw-bold"><i class="bi bi-pie-chart-fill text-danger me-2"></i>Tỷ lệ trạng thái đơn hàng</span>
             </div>
-            <div class="card-body p-4 d-flex flex-column justify-content-between">
-                <canvas id="orderStatusChart" height="180"></canvas>
+            <div class="card-body p-4">
+                <div class="position-relative w-100">
+                    <canvas id="orderStatusChart"></canvas>
+                </div>
                 <div class="d-flex flex-wrap gap-1 justify-content-center mt-3">
                     <a href="@Url.Action("Index", "Order", new { status = OrderStatus.Pending })" class="badge bg-warning text-dark text-decoration-none rounded-pill">Chờ: @ViewBag.DonChoXacNhan</a>
                     <a href="@Url.Action("Index", "Order", new { status = OrderStatus.Confirmed })" class="badge bg-primary text-decoration-none rounded-pill">Xác nhận: @ViewBag.DonDaXacNhan</a>
@@ -145,7 +149,9 @@
         <a href="@Url.Action("Index", "Product")" class="btn btn-outline-dark btn-sm rounded-pill px-3">Xem kho sản phẩm</a>
     </div>
     <div class="card-body p-4">
-        <canvas id="topProductsChart" height="75"></canvas>
+        <div class="position-relative w-100">
+            <canvas id="topProductsChart"></canvas>
+        </div>
     </div>
 </div>
 
@@ -262,6 +268,7 @@
                     },
                     options: {
                         responsive: true,
+                        aspectRatio: 2.1,
                         plugins: { legend: { position: 'top' } },
                         scales: {
                             y: {
@@ -291,6 +298,7 @@
                     },
                     options: {
                         responsive: true,
+                        aspectRatio: 1.35,
                         plugins: { legend: { position: 'bottom' } }
                     }
                 });
@@ -313,6 +321,7 @@
                     options: {
                         indexAxis: 'y',
                         responsive: true,
+                        aspectRatio: 3.8,
                         plugins: { legend: { display: false } },
                         scales: {
                             x: { beginAtZero: true, ticks: { stepSize: 1 } }

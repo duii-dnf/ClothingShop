@@ -14,10 +14,10 @@
             : Url.Content("~/Content/images/products/" + Model.ImageUrl));
 }
 
-<div class="card h-100 border-0 bg-white shadow-sm overflow-hidden">
-    <div class="position-relative">
+<div class="card h-100 shadow-sm overflow-hidden product-card">
+    <div class="position-relative product-card-img-wrap">
         <a href="@Url.Action("Details", "Product", new { id = Model.ProductId })">
-            <img src="@img" alt="@Model.Name" class="card-img-top" />
+            <img src="@img" alt="@Model.Name" class="card-img-top product-card-img" />
         </a>
 
         <!-- Badges góc trái -->
@@ -57,7 +57,7 @@
         </div>
 
         <h6 class="card-title mb-2 lh-sm">
-            <a href="@Url.Action("Details", "Product", new { id = Model.ProductId })" class="text-dark text-decoration-none fw-bold">
+            <a href="@Url.Action("Details", "Product", new { id = Model.ProductId })" class="text-decoration-none fw-bold product-card-title">
                 @Model.Name
             </a>
         </h6>
@@ -66,8 +66,8 @@
             <div class="d-flex align-items-baseline gap-2 mb-2">
                 @if (hasSale)
                 {
-                    <span class="fw-bold text-danger fs-6">@PriceFormatter.Vnd(Model.DiscountPrice)</span>
-                    <small class="text-muted text-decoration-line-through">@PriceFormatter.Vnd(Model.Price)</small>
+                    <span class="fs-6 product-price-sale">@PriceFormatter.Vnd(Model.DiscountPrice)</span>
+                    <small class="product-price-old">@PriceFormatter.Vnd(Model.Price)</small>
                 }
                 else
                 {
