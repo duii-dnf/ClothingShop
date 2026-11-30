@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" width="100%" height="100%" role="img" aria-label="AURELIA. Atelier Saigon">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D0D0F" />
+      <stop offset="50%" stop-color="#141417" />
+      <stop offset="100%" stop-color="#0A0A0C" />
+    </linearGradient>
+    <linearGradient id="goldLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#C6A87C" stop-opacity="0" />
+      <stop offset="50%" stop-color="#E5C99B" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#C6A87C" stop-opacity="0" />
+    </linearGradient>
+    <style>
+      .frame-border { fill: none; stroke: #26262B; stroke-width: 1; }
+      .gold-stroke { fill: none; stroke: #C6A87C; stroke-width: 0.9; opacity: 0.55; }
+      .brand-title {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 46px;
+        font-weight: 400;
+        fill: #F5F2EB;
+        letter-spacing: 16px;
+        animation: titleReveal 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .brand-sub {
+        font-family: Georgia, "Times New Roman", serif;
+        font-style: italic;
+        font-size: 13.5px;
+        fill: #C6A87C;
+        letter-spacing: 2.5px;
+        opacity: 0;
+        animation: fadeUp 1.4s ease-out 0.5s forwards;
+      }
+      .brand-desc {
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 10.5px;
+        font-weight: 600;
+        fill: #8E8D92;
+        letter-spacing: 3px;
+        opacity: 0;
+        animation: fadeUp 1.4s ease-out 0.8s forwards;
+      }
+      .marquee-text {
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 9.5px;
+        font-weight: 600;
+        fill: #6E6D73;
+        letter-spacing: 3.5px;
+      }
+      .marquee-track {
+        animation: marqueeScroll 24s linear infinite;
+      }
+      .pulse-dot {
+        fill: #C6A87C;
+        animation: pulseGlow 3s ease-in-out infinite;
+      }
+      .draw-line {
+        stroke-dasharray: 240;
+        stroke-dashoffset: 240;
+        animation: drawStroke 2s cubic-bezier(0.25, 1, 0.5, 1) 0.3s forwards;
+      }
+      .corner-float {
+        animation: subtleFloat 6s ease-in-out infinite;
+      }
+      @keyframes titleReveal {
+        0% { opacity: 0; letter-spacing: 26px; transform: translateY(8px); }
+        100% { opacity: 1; letter-spacing: 16px; transform: translateY(0); }
+      }
+      @keyframes fadeUp {
+        0% { opacity: 0; transform: translateY(6px); }
+        100% { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes drawStroke {
+        to { stroke-dashoffset: 0; }
+      }
+      @keyframes marqueeScroll {
+        0% { transform: translateX(0); }
+        100% { transform: translateX(-450px); }
+      }
+      @keyframes pulseGlow {
+        0%, 100% { opacity: 0.35; r: 2.2; }
+        50% { opacity: 1; r: 3.2; }
+      }
+      @keyframes subtleFloat {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-4px); }
+      }
+    </style>
+  </defs>
+
+  
+  <rect width="900" height="300" rx="10" fill="url(#bgGrad)" />
+  <rect x="14" y="14" width="872" height="272" rx="6" class="frame-border" />
+
+  
+  <g class="corner-float" opacity="0.45">
+    <circle cx="88" cy="150" r="54" class="gold-stroke" stroke-dasharray="3 5" />
+    <line x1="88" y1="82" x2="88" y2="218" class="gold-stroke" />
+    <line x1="20" y1="150" x2="156" y2="150" class="gold-stroke" />
+    <circle cx="88" cy="150" r="2.5" class="pulse-dot" />
+
+    <circle cx="812" cy="150" r="54" class="gold-stroke" stroke-dasharray="3 5" />
+    <line x1="812" y1="82" x2="812" y2="218" class="gold-stroke" />
+    <line x1="744" y1="150" x2="880" y2="150" class="gold-stroke" />
+    <circle cx="812" cy="150" r="2.5" class="pulse-dot" />
+  </g>
+
+  
+  <text x="450" y="64" text-anchor="middle" class="brand-desc">EST. 2026 • FASHION EDITORIAL &amp; COMMERCE</text>
+
+  
+  <line x1="330" y1="82" x2="570" y2="82" stroke="url(#goldLine)" stroke-width="1.2" class="draw-line" />
+
+  
+  <text x="458" y="146" text-anchor="middle" class="brand-title">AURELIA.</text>
+
+  
+  <text x="450" y="180" text-anchor="middle" class="brand-sub">Atelier • Saigon — Hệ Thống Thương Mại Điện Tử &amp; Quản Lý Bán Hàng</text>
+
+  
+  <line x1="290" y1="206" x2="610" y2="206" stroke="url(#goldLine)" stroke-width="1" class="draw-line" />
+
+  
+  <g transform="translate(0, 248)">
+    <line x1="40" y1="-16" x2="860" y2="-16" stroke="#222226" stroke-width="1" />
+    <clipPath id="marqueeClip">
+      <rect x="40" y="-12" width="820" height="24" />
+    </clipPath>
+    <g clip-path="url(#marqueeClip)">
+      <g class="marquee-track">
+        <text x="40" y="4" class="marquee-text">ASP.NET MVC 5  •  ENTITY FRAMEWORK 6  •  ZERO AJAX ARCHITECTURE  •  SQL SERVER  •  MINIMALIST LOOKBOOK  •  </text>
+        <text x="490" y="4" class="marquee-text">ASP.NET MVC 5  •  ENTITY FRAMEWORK 6  •  ZERO AJAX ARCHITECTURE  •  SQL SERVER  •  MINIMALIST LOOKBOOK  •  </text>
+        <text x="940" y="4" class="marquee-text">ASP.NET MVC 5  •  ENTITY FRAMEWORK 6  •  ZERO AJAX ARCHITECTURE  •  SQL SERVER  •  MINIMALIST LOOKBOOK  •  </text>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 24" width="100%" height="24">
+  <style>
+    .base { stroke: #26262B; stroke-width: 1; }
+    .shimmer {
+      stroke: #C6A87C;
+      stroke-width: 1.6;
+      stroke-dasharray: 90 810;
+      animation: slideBeam 4.5s ease-in-out infinite;
+    }
+    .diamond {
+      fill: #C6A87C;
+      transform-origin: 450px 12px;
+      animation: spinDiamond 8s linear infinite;
+    }
+    @keyframes slideBeam {
+      0% { stroke-dashoffset: 900; }
+      100% { stroke-dashoffset: 0; }
+    }
+    @keyframes spinDiamond {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+  <line x1="40" y1="12" x2="860" y2="12" class="base" />
+  <line x1="40" y1="12" x2="860" y2="12" class="shimmer" />
+  <rect x="446.5" y="8.5" width="7" height="7" class="diamond" />
+</svg>
