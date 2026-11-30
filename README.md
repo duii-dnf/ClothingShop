@@ -1,13 +1,6 @@
-<table align="center" width="100%">
-  <tr>
-    <td align="center">
-      <br>
-      <h1>A U R E L I A .</h1>
-      <i>Atelier &bull; Saigon — Hệ Thống Thương Mại Điện Tử &amp; Quản Lý Bán Hàng Thời Trang</i>
-      <br><br>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="aurelia-hero.svg" width="100%" alt="AURELIA. Atelier Saigon — Hệ Thống Thương Mại Điện Tử &amp; Quản Lý Bán Hàng Thời Trang">
+</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/ASP.NET-MVC%205-512BD4?style=for-the-badge&logo=dotnet&logoColor=white">
@@ -17,9 +10,19 @@
   <img src="https://img.shields.io/badge/Zero%20AJAX-Traditional%20MVC-111111?style=for-the-badge">
 </p>
 
+
+<p align="center">
+  <a href="#tong-quan"><b>Tổng quan</b></a> &nbsp;·&nbsp;
+  <a href="#kien-truc"><b>Kiến trúc</b></a> &nbsp;·&nbsp;
+  <a href="#cai-dat"><b>Cài đặt</b></a> &nbsp;·&nbsp;
+  <a href="#tai-khoan"><b>Tài khoản kiểm thử</b></a>
+</p>
+
 Website thương mại điện tử thời trang **AURELIA.** (Solution `ClothingShop`) xây dựng trên nền tảng **ASP.NET MVC 5**, **Entity Framework 6 (Database First `.edmx`)**, **SQL Server** và **Bootstrap 5**, theo phong cách **Fashion Editorial / Minimalist** và tuân thủ hoàn toàn luồng **MVC truyền thống (Không dùng AJAX)**.
 
----
+<img src="atelier-divider.svg" width="100%" height="24" alt="">
+
+<a id="tong-quan"></a>
 
 ## 🏗️ Tổng Quan Hệ Thống & Tính Năng
 
@@ -46,7 +49,9 @@ Website thương mại điện tử thời trang **AURELIA.** (Solution `Clothin
 | **Khuyến mãi** | `Coupon` | Tạo/sửa/xóa mã giảm giá (`SALE10`, `NEWUSER`,...). |
 | **Tài khoản & Quyền** | `User` | Quản lý người dùng và phân quyền (`Admin`, `Staff`, `Customer`). |
 
----
+<img src="atelier-divider.svg" width="100%" height="24" alt="">
+
+<a id="kien-truc"></a>
 
 ## 🧭 Kiến Trúc & Nguyên Tắc Kỹ Thuật
 
@@ -60,7 +65,9 @@ Website thương mại điện tử thời trang **AURELIA.** (Solution `Clothin
 | **Font chữ** | Google Fonts: *Playfair Display*, *Urbanist*, *Nunito* |
 | **Database** | SQL Server (`ClothingShopDB`) |
 
----
+<img src="atelier-divider.svg" width="100%" height="24" alt="">
+
+<a id="cai-dat"></a>
 
 ## 🚀 Hướng Dẫn Cài Đặt & Chạy Dự Án
 
@@ -70,10 +77,13 @@ Website thương mại điện tử thời trang **AURELIA.** (Solution `Clothin
    - Kiểm tra chuỗi kết nối `ClothingShopDBEntities` trong `ClothingShop/Web.config`:
      - Mặc định đang cấu hình cho SQL Server Express: `data source=.\SQLEXPRESS;initial catalog=ClothingShopDB;user id=sa;password=123;...`
      - Hoặc chỉnh lại `data source` phù hợp với instance SQL Server / `(localdb)\MSSQLLocalDB` trên máy của bạn.
+   > ⚠️ Chuỗi kết nối `sa` / `123` và các tài khoản mẫu bên dưới **chỉ dùng cho môi trường phát triển**. Hãy đổi mật khẩu và dùng tài khoản SQL riêng khi triển khai thật.
 3. **Chạy ứng dụng:**
    - Nhấn **F5** hoặc **Ctrl + F5** trên Visual Studio để khởi chạy bằng IIS Express.
 
----
+<img src="atelier-divider.svg" width="100%" height="24" alt="">
+
+<a id="tai-khoan"></a>
 
 ## 🔑 Tài Khoản Kiểm Thử (Database `ClothingShopDB`)
 
@@ -86,6 +96,8 @@ Dữ liệu mẫu trong bảng `Users` ([ClothingShopDB.sql](ClothingShopDB.sql)
 | **Customer** | Nguyễn Văn An | `khach1@shop.com` | `Khach@123` | Mua sắm, giỏ hàng, yêu thích, đặt hàng, hồ sơ & sổ địa chỉ |
 | **Customer** | Trần Thị Bình | `khach2@shop.com` | *(đã hash trong DB)* | Tài khoản khách hàng mẫu thứ 2 trong `ClothingShopDB.sql` |
 
----
+<img src="atelier-divider.svg" width="100%" height="24" alt="">
 
 <p align="center"><i>AURELIA. Atelier &bull; TP. Hồ Chí Minh</i></p>
+
+<p align="center"><sub>Made with ASP.NET MVC 5 · Zero AJAX · Fashion Editorial</sub></p>
