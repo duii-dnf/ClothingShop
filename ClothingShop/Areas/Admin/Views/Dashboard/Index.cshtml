@@ -5,27 +5,50 @@
     ViewBag.Title = "Thống kê doanh thu";
     DateTime? fromDate = ViewBag.FromDate as DateTime?;
     DateTime? toDate = ViewBag.ToDate as DateTime?;
+    string statusFilter = ViewBag.StatusFilter as string ?? "";
     decimal revenue = ViewBag.TongDoanhThu != null ? (decimal)ViewBag.TongDoanhThu : 0m;
+    decimal revenueSubtotal = ViewBag.TongTienHangThucThu != null ? (decimal)ViewBag.TongTienHangThucThu : 0m;
+    decimal revenueShipping = ViewBag.TongPhiShipThucThu != null ? (decimal)ViewBag.TongPhiShipThucThu : 0m;
+    decimal revenueDiscount = ViewBag.TongGiamGiaThucThu != null ? (decimal)ViewBag.TongGiamGiaThucThu : 0m;
+    decimal allActiveOrdersTotal = ViewBag.TongGiaTriDonHopLe != null ? (decimal)ViewBag.TongGiaTriDonHopLe : 0m;
     decimal refundedAmount = ViewBag.TongTienDaHoan != null ? (decimal)ViewBag.TongTienDaHoan : 0m;
     int refundedCount = ViewBag.DonDaHoanTien != null ? (int)ViewBag.DonDaHoanTien : 0;
     int cancelReqCount = ViewBag.DonYeuCauHuy != null ? (int)ViewBag.DonYeuCauHuy : 0;
     int pendingImportCount = ViewBag.PhieuNhapChoDuyet != null ? (int)ViewBag.PhieuNhapChoDuyet : 0;
     decimal totalImportCost = ViewBag.TongChiNhapHang != null ? (decimal)ViewBag.TongChiNhapHang : 0m;
     decimal supplierDebt = ViewBag.CongNoNCC != null ? (decimal)ViewBag.CongNoNCC : 0m;
+
+    var displayedOrders = Model != null ? Model.ToList() : new List<Order>();
+    decimal tableSubtotal = displayedOrders.Sum(o => o.Subtotal);
+    decimal tableDiscount = displayedOrders.Sum(o => o.DiscountAmount);
+    decimal tableShipping = displayedOrders.Sum(o => o.ShippingFee);
+    decimal tableTotal = displayedOrders.Sum(o => o.TotalAmount);
+    int tableTotalQty = displayedOrders.Sum(o => o.OrderDetails != null ? o.OrderDetails.Sum(d => d.Quantity) : 0);
 }
 
-<!-- Bộ lọc ngày -->
+<!-- Bộ lọc ngày & trạng thái -->
 <div class="card border-0 rounded-4 shadow-sm p-3 mb-4">
     <form method="get" class="d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div class="fw-bold small text-uppercase text-muted">
-            <i class="bi bi-funnel-fill me-1"></i>Lọc thống kê theo thời gian
+            <i class="bi bi-funnel-fill me-1"></i>Lọc thống kê doanh thu &amp; đơn hàng
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <input type="date" name="fromDate" value="@(fromDate.HasValue ? fromDate.Value.ToString("yyyy-MM-dd") : "")" class="form-control form-control-sm rounded-pill w-auto" />
             <span class="text-muted small">&rarr;</span>
             <input type="date" name="toDate" value="@(toDate.HasValue ? toDate.Value.ToString("yyyy-MM-dd") : "")" class="form-control form-control-sm rounded-pill w-auto" />
+            <select name="status" class="form-select form-select-sm rounded-pill w-auto">
+                <option value="">-- Tất cả trạng thái --</option>
+                <option value="@OrderStatus.Completed" @(statusFilter == OrderStatus.Completed ? "selected" : "")>Hoàn thành</option>
+                <option value="@OrderStatus.Shipping" @(statusFilter == OrderStatus.Shipping ? "selected" : "")>Đang giao</option>
+                <option value="@OrderStatus.Confirmed" @(statusFilter == OrderStatus.Confirmed ? "selected" : "")>Đã xác nhận</option>
+                <option value="@OrderStatus.Pending" @(statusFilter == OrderStatus.Pending ? "selected" : "")>Chờ xác nhận</option>
+                <option value="@OrderStatus.Cancelled" @(statusFilter == OrderStatus.Cancelled ? "selected" : "")>Đã hủy</option>
+            </select>
             <button type="submit" class="btn btn-dark btn-sm rounded-pill px-3 fw-semibold">Lọc</button>
             <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Tất cả</a>
+            <a href="@Url.Action("Index", "InventoryReport")" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
+                <i class="bi bi-clipboard-data me-1"></i>Thống kê tồn kho
+            </a>
         </div>
     </form>
 </div>
@@ -155,10 +178,19 @@
     </div>
 </div>
 
-<!-- Đơn hàng gần đây -->
+<!-- Chi tiết tổng tiền & đơn hàng trong kỳ thống kê -->
 <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
-    <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center">
-        <span class="fw-bold">Đơn hàng mới nhất</span>
+    <div class="card-header bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <span class="fw-bold"><i class="bi bi-receipt-cutoff text-danger me-2"></i>Chi tiết đơn hàng &amp; Tổng tiền trong kỳ thống kê</span>
+            <div class="small text-muted mt-1">
+                Hiển thị <strong>@displayedOrders.Count</strong> đơn (@tableTotalQty sản phẩm) &bull;
+                Tiền hàng thực thu: <strong>@PriceFormatter.Vnd(revenueSubtotal)</strong> &bull;
+                Giảm giá thực thu: <strong class="text-success">-@PriceFormatter.Vnd(revenueDiscount)</strong> &bull;
+                Phí ship: <strong>@PriceFormatter.Vnd(revenueShipping)</strong> &bull;
+                Tổng giá trị đơn hợp lệ: <strong class="text-primary">@PriceFormatter.Vnd(allActiveOrdersTotal)</strong>
+            </div>
+        </div>
         <a href="@Url.Action("Index", "Order")" class="btn btn-dark btn-sm rounded-pill px-3">Quản lý tất cả đơn</a>
     </div>
     <div class="table-responsive">
@@ -166,66 +198,126 @@
             <thead class="table-light small text-uppercase">
                 <tr>
                     <th class="ps-4">Mã đơn</th>
-                    <th>Khách hàng</th>
-                    <th>Ngày đặt</th>
+                    <th>Khách hàng &amp; Ngày đặt</th>
+                    <th>Chi tiết sản phẩm</th>
                     <th>Thanh toán</th>
                     <th>Trạng thái</th>
+                    <th class="text-end">Tạm tính</th>
+                    <th class="text-end">Giảm / Ship</th>
                     <th class="text-end">Tổng tiền</th>
                     <th class="text-center pe-4">Thao tác</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach (var item in Model)
+                @if (!displayedOrders.Any())
                 {
-                    bool isCancelRequested = item.Status == OrderStatus.Pending
-                        && !string.IsNullOrEmpty(item.Note)
-                        && item.Note.Contains("[YÊU CẦU HỦY");
-                    bool isPaid = string.Equals(item.PaymentStatus, "Paid", StringComparison.OrdinalIgnoreCase);
-                    bool isRefunded = string.Equals(item.PaymentStatus, "Refunded", StringComparison.OrdinalIgnoreCase);
-
-                    string badge = item.Status == OrderStatus.Completed ? "bg-success"
-                        : item.Status == OrderStatus.Cancelled ? "bg-danger"
-                        : item.Status == OrderStatus.Shipping ? "bg-info text-dark"
-                        : item.Status == OrderStatus.Confirmed ? "bg-primary"
-                        : "bg-warning text-dark";
-
-                    string payBadgeClass = isPaid ? "bg-success bg-opacity-10 text-success border border-success"
-                        : isRefunded ? "bg-info bg-opacity-10 text-dark border border-info"
-                        : "bg-light text-muted border";
-
-                    string payBadgeText = isPaid ? "Đã TT"
-                        : isRefunded ? "Đã hoàn tiền"
-                        : "Chưa TT";
-
-                    <tr class="@(isCancelRequested ? "table-warning" : "")">
-                        <td class="ps-4 fw-bold">#@item.OrderId</td>
-                        <td>
-                            <div class="fw-semibold">@item.ReceiverName</div>
-                            <small class="text-muted">@item.Phone</small>
-                        </td>
-                        <td class="small text-muted">@item.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
-                        <td class="small">
-                            <div>@item.PaymentMethod</div>
-                            <span class="badge @payBadgeClass rounded-pill mt-1">@payBadgeText</span>
-                        </td>
-                        <td>
-                            <span class="badge @badge rounded-pill px-3">@item.Status</span>
-                            @if (isCancelRequested)
-                            {
-                                <div class="mt-1">
-                                    <span class="badge bg-danger rounded-pill">
-                                        <i class="bi bi-exclamation-circle me-1"></i>@(isPaid ? "Yêu cầu hủy & hoàn tiền" : "Yêu cầu hủy")
-                                    </span>
-                                </div>
-                            }
-                        </td>
-                        <td class="text-end fw-bold text-danger">@PriceFormatter.Vnd(item.TotalAmount)</td>
-                        <td class="text-center pe-4">
-                            <a href="@Url.Action("Details", "Order", new { id = item.OrderId })" class="btn btn-outline-dark btn-sm rounded-pill px-3">Chi tiết</a>
-                        </td>
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">Không có đơn hàng nào trong khoảng thời gian / trạng thái đã chọn.</td>
                     </tr>
                 }
+                else
+                {
+                    foreach (var item in displayedOrders)
+                    {
+                        bool isCancelRequested = item.Status == OrderStatus.Pending
+                            && !string.IsNullOrEmpty(item.Note)
+                            && item.Note.Contains("[YÊU CẦU HỦY");
+                        bool isPaid = string.Equals(item.PaymentStatus, "Paid", StringComparison.OrdinalIgnoreCase);
+                        bool isRefunded = string.Equals(item.PaymentStatus, "Refunded", StringComparison.OrdinalIgnoreCase);
+
+                        string badge = item.Status == OrderStatus.Completed ? "bg-success"
+                            : item.Status == OrderStatus.Cancelled ? "bg-danger"
+                            : item.Status == OrderStatus.Shipping ? "bg-info text-dark"
+                            : item.Status == OrderStatus.Confirmed ? "bg-primary"
+                            : "bg-warning text-dark";
+
+                        string payBadgeClass = isPaid ? "bg-success bg-opacity-10 text-success border border-success"
+                            : isRefunded ? "bg-info bg-opacity-10 text-dark border border-info"
+                            : "bg-light text-muted border";
+
+                        string payBadgeText = isPaid ? "Đã TT"
+                            : isRefunded ? "Đã hoàn tiền"
+                            : "Chưa TT";
+
+                        var details = item.OrderDetails != null ? item.OrderDetails.ToList() : new List<OrderDetail>();
+                        int itemQty = details.Sum(d => d.Quantity);
+
+                        <tr class="@(isCancelRequested ? "table-warning" : "")">
+                            <td class="ps-4 fw-bold">#@item.OrderId</td>
+                            <td>
+                                <div class="fw-semibold">@item.ReceiverName</div>
+                                <small class="text-muted">@item.Phone &bull; @item.OrderDate.ToString("dd/MM/yyyy HH:mm")</small>
+                            </td>
+                            <td class="small">
+                                @if (details.Any())
+                                {
+                                    foreach (var d in details.Take(2))
+                                    {
+                                        <div class="text-truncate" style="max-width: 220px;">
+                                            &bull; @(d.Product != null ? d.Product.Name : "SP #" + d.ProductId) <span class="text-muted">x@d.Quantity</span>
+                                        </div>
+                                    }
+                                    if (details.Count > 2)
+                                    {
+                                        <small class="text-primary">+ @(details.Count - 2) sản phẩm khác (@itemQty SP)</small>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                            <td class="small">
+                                <div>@item.PaymentMethod</div>
+                                <span class="badge @payBadgeClass rounded-pill mt-1">@payBadgeText</span>
+                            </td>
+                            <td>
+                                <span class="badge @badge rounded-pill px-3">@item.Status</span>
+                                @if (isCancelRequested)
+                                {
+                                    <div class="mt-1">
+                                        <span class="badge bg-danger rounded-pill">
+                                            <i class="bi bi-exclamation-circle me-1"></i>@(isPaid ? "Yêu cầu hủy & hoàn tiền" : "Yêu cầu hủy")
+                                        </span>
+                                    </div>
+                                }
+                            </td>
+                            <td class="text-end small">@PriceFormatter.Vnd(item.Subtotal)</td>
+                            <td class="text-end small">
+                                @if (item.DiscountAmount > 0)
+                                {
+                                    <div class="text-success">-@PriceFormatter.Vnd(item.DiscountAmount)</div>
+                                }
+                                <div class="text-muted">+@PriceFormatter.Vnd(item.ShippingFee)</div>
+                            </td>
+                            <td class="text-end fw-bold text-danger">@PriceFormatter.Vnd(item.TotalAmount)</td>
+                            <td class="text-center pe-4">
+                                <a href="@Url.Action("Details", "Order", new { id = item.OrderId })" class="btn btn-outline-dark btn-sm rounded-pill px-3">Chi tiết</a>
+                            </td>
+                        </tr>
+                    }
+                }
             </tbody>
+            @if (displayedOrders.Any())
+            {
+                <tfoot class="table-light">
+                    <tr class="fw-bold">
+                        <td colspan="5" class="ps-4 text-end">TỔNG CỘNG DANH SÁCH (@displayedOrders.Count đơn &bull; @tableTotalQty sản phẩm):</td>
+                        <td class="text-end">@PriceFormatter.Vnd(tableSubtotal)</td>
+                        <td class="text-end small">
+                            <div class="text-success">-@PriceFormatter.Vnd(tableDiscount)</div>
+                            <div class="text-muted">+@PriceFormatter.Vnd(tableShipping)</div>
+                        </td>
+                        <td class="text-end text-danger fs-6">@PriceFormatter.Vnd(tableTotal)</td>
+                        <td></td>
+                    </tr>
+                    <tr class="table-dark text-white fw-bold">
+                        <td colspan="7" class="ps-4 text-end">DOANH THU THỰC THU (Đơn Hoàn thành &amp; Đã thanh toán):</td>
+                        <td class="text-end text-warning fs-6">@PriceFormatter.Vnd(revenue)</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            }
         </table>
     </div>
 </div>

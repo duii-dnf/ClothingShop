@@ -5,8 +5,12 @@
     var currentCategory = ViewBag.CurrentCategory as Category;
     var allCategories = ViewBag.AllCategories as List<Category> ?? new List<Category>();
     var rootCategories = allCategories.Where(c => c.ParentId == null).ToList();
+    var categoryCounts = ViewBag.CategoryProductCounts as System.Collections.Generic.Dictionary<int, int>
+        ?? new System.Collections.Generic.Dictionary<int, int>();
 
+    int? parentCategoryId = ViewBag.ParentCategoryId as int?;
     int? categoryId = ViewBag.CategoryId as int?;
+    int? effectiveCategoryId = ViewBag.EffectiveCategoryId as int?;
     string keyword = ViewBag.Keyword as string ?? "";
     string sort = ViewBag.Sort as string ?? "newest";
     string gender = ViewBag.Gender as string ?? "";
@@ -18,7 +22,7 @@
     int totalPages = ViewBag.TotalPages ?? 1;
     int currentPage = ViewBag.CurrentPage ?? 1;
 
-    bool hasAnyFilter = categoryId.HasValue || !string.IsNullOrEmpty(keyword) || !string.IsNullOrEmpty(gender)
+    bool hasAnyFilter = effectiveCategoryId.HasValue || !string.IsNullOrEmpty(keyword) || !string.IsNullOrEmpty(gender)
                         || minPrice.HasValue || maxPrice.HasValue || onSale || isNew;
 
     ViewBag.Title = currentCategory != null ? currentCategory.Name : "Cửa hàng";
@@ -79,28 +83,56 @@
             <div class="card border-0 rounded-4 shadow-sm mb-3 overflow-hidden">
                 <button class="card-header bg-white fw-bold border-bottom py-3 d-flex justify-content-between align-items-center w-100 text-start border-0 filter-toggle-btn"
                         type="button" data-bs-toggle="collapse" data-bs-target="#catMenuCollapse" aria-expanded="true">
-                    <span><i class="bi bi-grid me-2"></i>Danh mục sản phẩm</span>
+                    <span><i class="bi bi-grid me-2"></i>Danh mục (Menu 2 cấp)</span>
                     <i class="bi bi-chevron-down small text-muted"></i>
                 </button>
                 <div class="collapse show" id="catMenuCollapse">
                     <div class="list-group list-group-flush">
-                        <a href="@Url.Action("Index", "Product")" class="list-group-item list-group-item-action border-0 category-filter-link @(categoryId == null ? "bg-dark text-white fw-semibold" : "")">
-                            Tất cả sản phẩm
+                        <a href="@Url.Action("Index", "Product", new { keyword = string.IsNullOrEmpty(keyword) ? null : keyword, gender = string.IsNullOrEmpty(gender) ? null : gender, minPrice, maxPrice, onSale = onSale ? (bool?)true : null, isNew = isNew ? (bool?)true : null, sort })"
+                           class="list-group-item list-group-item-action border-0 d-flex justify-content-between align-items-center category-filter-link @(effectiveCategoryId == null ? "bg-dark text-white fw-semibold" : "")">
+                            <span>Tất cả sản phẩm</span>
+                            <span class="badge rounded-pill @(effectiveCategoryId == null ? "bg-light text-dark" : "bg-light text-muted border")">@rootCategories.Sum(r => categoryCounts.ContainsKey(r.CategoryId) ? categoryCounts[r.CategoryId] : 0)</span>
                         </a>
                         @foreach (var root in rootCategories)
                         {
                             var children = allCategories.Where(c => c.ParentId == root.CategoryId).ToList();
-                            <a href="@Url.Action("Index", "Product", new { categoryId = root.CategoryId })"
-                               class="list-group-item list-group-item-action border-0 fw-semibold category-filter-link @(categoryId == root.CategoryId ? "bg-dark text-white" : "")">
-                                @root.Name
-                            </a>
-                            foreach (var child in children)
-                            {
-                                <a href="@Url.Action("Index", "Product", new { categoryId = child.CategoryId })"
-                                   class="list-group-item list-group-item-action border-0 ps-4 small category-filter-link @(categoryId == child.CategoryId ? "bg-dark text-white fw-semibold" : "text-muted")">
-                                    &bull; @child.Name
-                                </a>
-                            }
+                            int rootCount = categoryCounts.ContainsKey(root.CategoryId) ? categoryCounts[root.CategoryId] : 0;
+                            bool isRootSelected = effectiveCategoryId == root.CategoryId;
+                            bool isBranchOpen = parentCategoryId == root.CategoryId || isRootSelected || children.Any(ch => ch.CategoryId == categoryId);
+                            string subId = "subCat_" + root.CategoryId;
+
+                            <div class="border-top">
+                                <div class="d-flex align-items-center @(isRootSelected ? "bg-dark text-white" : "")">
+                                    <a href="@Url.Action("Index", "Product", new { parentCategoryId = root.CategoryId, keyword = string.IsNullOrEmpty(keyword) ? null : keyword, gender = string.IsNullOrEmpty(gender) ? null : gender, minPrice, maxPrice, onSale = onSale ? (bool?)true : null, isNew = isNew ? (bool?)true : null, sort })"
+                                       class="list-group-item list-group-item-action border-0 fw-semibold flex-grow-1 d-flex justify-content-between align-items-center category-filter-link @(isRootSelected ? "bg-dark text-white" : "")">
+                                        <span>@root.Name</span>
+                                        <span class="badge rounded-pill @(isRootSelected ? "bg-warning text-dark" : "bg-light text-muted border")">@rootCount</span>
+                                    </a>
+                                    @if (children.Any())
+                                    {
+                                        <button class="btn btn-sm border-0 px-2 @(isRootSelected ? "text-white" : "text-muted")"
+                                                type="button" data-bs-toggle="collapse" data-bs-target="#@subId"
+                                                aria-expanded="@(isBranchOpen ? "true" : "false")" title="Mở/Đóng danh mục cấp 2">
+                                            <i class="bi bi-chevron-down small"></i>
+                                        </button>
+                                    }
+                                </div>
+                                @if (children.Any())
+                                {
+                                    <div class="collapse @(isBranchOpen ? "show" : "") bg-light bg-opacity-50" id="@subId">
+                                        @foreach (var child in children)
+                                        {
+                                            int childCount = categoryCounts.ContainsKey(child.CategoryId) ? categoryCounts[child.CategoryId] : 0;
+                                            bool isChildSelected = categoryId == child.CategoryId;
+                                            <a href="@Url.Action("Index", "Product", new { parentCategoryId = root.CategoryId, categoryId = child.CategoryId, keyword = string.IsNullOrEmpty(keyword) ? null : keyword, gender = string.IsNullOrEmpty(gender) ? null : gender, minPrice, maxPrice, onSale = onSale ? (bool?)true : null, isNew = isNew ? (bool?)true : null, sort })"
+                                               class="list-group-item list-group-item-action border-0 ps-4 py-2 small d-flex justify-content-between align-items-center category-filter-link @(isChildSelected ? "bg-dark text-white fw-semibold" : "bg-transparent text-muted")">
+                                                <span>&rsaquo; @child.Name</span>
+                                                <span class="badge rounded-pill @(isChildSelected ? "bg-warning text-dark" : "bg-white text-muted border")">@childCount</span>
+                                            </a>
+                                        }
+                                    </div>
+                                }
+                            </div>
                         }
                     </div>
                 </div>
@@ -115,9 +147,29 @@
                 <div class="collapse show" id="advFilterCollapse">
                     <div class="card-body">
                         <form method="get" action="@Url.Action("Index", "Product")">
-                            @if (categoryId.HasValue)
-                            {<input type="hidden" name="categoryId" value="@categoryId.Value" />}
                             <input type="hidden" name="sort" value="@sort" />
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Danh mục cấp 1 (Cha)</label>
+                                <select name="parentCategoryId" id="filterParentCat" class="form-select form-select-sm rounded-3">
+                                    <option value="">-- Tất cả cấp 1 --</option>
+                                    @foreach (var root in rootCategories)
+                                    {
+                                        <option value="@root.CategoryId" @(parentCategoryId == root.CategoryId ? "selected" : "")>@root.Name</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Danh mục cấp 2 (Con)</label>
+                                <select name="categoryId" id="filterChildCat" class="form-select form-select-sm rounded-3">
+                                    <option value="">-- Tất cả cấp 2 --</option>
+                                    @foreach (var ch in allCategories.Where(c => c.ParentId.HasValue))
+                                    {
+                                        <option value="@ch.CategoryId" data-parent="@ch.ParentId" @(categoryId == ch.CategoryId ? "selected" : "")>@ch.Name</option>
+                                    }
+                                </select>
+                            </div>
 
                             <div class="mb-3">
                                 <label class="form-label small fw-semibold">Từ khóa</label>
@@ -223,6 +275,8 @@
                 </div>
 
                 <form method="get" action="@Url.Action("Index", "Product")" class="d-flex align-items-center gap-2">
+                    @if (parentCategoryId.HasValue)
+                    {<input type="hidden" name="parentCategoryId" value="@parentCategoryId.Value" />}
                     @if (categoryId.HasValue)
                     {<input type="hidden" name="categoryId" value="@categoryId.Value" />}
                     @if (!string.IsNullOrEmpty(keyword))
@@ -279,7 +333,7 @@
                             }
                             <li class="page-item @(isFirst ? "disabled" : "")">
                                 <a class="page-link rounded-pill px-3 text-dark"
-                                   href="@(isFirst ? "#" : Url.Action("Index", "Product", new { categoryId = categoryId, keyword = string.IsNullOrEmpty(keyword) ? null : keyword, gender = string.IsNullOrEmpty(gender) ? null : gender, minPrice = minPrice, maxPrice = maxPrice, onSale = onSale ? (bool?)true : null, isNew = isNew ? (bool?)true : null, sort = sort, page = currentPage - 1 }))"
+                                   href="@(isFirst ? "#" : Url.Action("Index", "Product", new { parentCategoryId = parentCategoryId, categoryId = categoryId, keyword = string.IsNullOrEmpty(keyword) ? null : keyword, gender = string.IsNullOrEmpty(gender) ? null : gender, minPrice = minPrice, maxPrice = maxPrice, onSale = onSale ? (bool?)true : null, isNew = isNew ? (bool?)true : null, sort = sort, page = currentPage - 1 }))"
                                    aria-label="Trang trước">
                                     <i class="bi bi-chevron-left"></i>
                                 </a>
@@ -314,14 +368,14 @@
                                     bool isCur = (pg == currentPage);
                                     <li class="page-item @(isCur ? "active" : "")">
                                         <a class="page-link rounded-pill px-3 @(isCur ? "bg-dark border-dark text-white" : "text-dark")"
-                                           href="@Url.Action("Index", "Product", new { categoryId = categoryId, keyword = string.IsNullOrEmpty(keyword) ? null : keyword, gender = string.IsNullOrEmpty(gender) ? null : gender, minPrice = minPrice, maxPrice = maxPrice, onSale = onSale ? (bool?)true : null, isNew = isNew ? (bool?)true : null, sort = sort, page = pg })">@pg</a>
+                                           href="@Url.Action("Index", "Product", new { parentCategoryId = parentCategoryId, categoryId = categoryId, keyword = string.IsNullOrEmpty(keyword) ? null : keyword, gender = string.IsNullOrEmpty(gender) ? null : gender, minPrice = minPrice, maxPrice = maxPrice, onSale = onSale ? (bool?)true : null, isNew = isNew ? (bool?)true : null, sort = sort, page = pg })">@pg</a>
                                     </li>
                                     prevShown = pg;
                                 }
                             }
                             <li class="page-item @(isLast ? "disabled" : "")">
                                 <a class="page-link rounded-pill px-3 text-dark"
-                                   href="@(isLast ? "#" : Url.Action("Index", "Product", new { categoryId = categoryId, keyword = string.IsNullOrEmpty(keyword) ? null : keyword, gender = string.IsNullOrEmpty(gender) ? null : gender, minPrice = minPrice, maxPrice = maxPrice, onSale = onSale ? (bool?)true : null, isNew = isNew ? (bool?)true : null, sort = sort, page = currentPage + 1 }))"
+                                   href="@(isLast ? "#" : Url.Action("Index", "Product", new { parentCategoryId = parentCategoryId, categoryId = categoryId, keyword = string.IsNullOrEmpty(keyword) ? null : keyword, gender = string.IsNullOrEmpty(gender) ? null : gender, minPrice = minPrice, maxPrice = maxPrice, onSale = onSale ? (bool?)true : null, isNew = isNew ? (bool?)true : null, sort = sort, page = currentPage + 1 }))"
                                    aria-label="Trang sau">
                                     <i class="bi bi-chevron-right"></i>
                                 </a>
@@ -333,3 +387,46 @@
         </div>
     </div>
 </div>
+
+@section scripts {
+    <script>
+        (function () {
+            var parentSel = document.getElementById('filterParentCat');
+            var childSel = document.getElementById('filterChildCat');
+            if (!parentSel || !childSel) return;
+
+            var allChildOptions = Array.prototype.slice.call(childSel.querySelectorAll('option[data-parent]'));
+
+            function syncChildCategories(resetIfMismatch) {
+                var pVal = parentSel.value;
+                var currentChild = childSel.value;
+                var stillVisible = false;
+
+                allChildOptions.forEach(function (opt) {
+                    var match = !pVal || opt.getAttribute('data-parent') === pVal;
+                    opt.hidden = !match;
+                    opt.disabled = !match;
+                    if (match && opt.value === currentChild) stillVisible = true;
+                });
+
+                if (resetIfMismatch && currentChild && !stillVisible) {
+                    childSel.value = '';
+                }
+            }
+
+            parentSel.addEventListener('change', function () {
+                syncChildCategories(true);
+            });
+
+            childSel.addEventListener('change', function () {
+                var selOpt = childSel.options[childSel.selectedIndex];
+                if (selOpt && selOpt.getAttribute('data-parent')) {
+                    parentSel.value = selOpt.getAttribute('data-parent');
+                    syncChildCategories(false);
+                }
+            });
+
+            syncChildCategories(false);
+        })();
+    </script>
+}

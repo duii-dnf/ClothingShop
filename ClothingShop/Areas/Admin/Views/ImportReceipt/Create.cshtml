@@ -4,10 +4,10 @@
     var variants = ViewBag.Variants as List<ProductVariant> ?? new List<ProductVariant>();
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex justify-content-between align-items-center mb-3">
     <div>
         <h3 class="fw-bold mb-0">Lập phiếu nhập kho mới</h3>
-        <small class="text-muted">Nhân viên hoặc Admin lập phiếu nhập; sau khi Admin duyệt, hệ thống tự động cộng tồn kho và ghi lịch sử kho.</small>
+        <small class="text-muted">Quy trình nhập kho gồm 2 bước tách biệt: (1) Lập phiếu chờ duyệt &rarr; (2) Admin kiểm hàng &amp; Duyệt cộng tồn kho. Không thanh toán trực tiếp khi lập phiếu.</small>
     </div>
     <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại danh sách</a>
 </div>

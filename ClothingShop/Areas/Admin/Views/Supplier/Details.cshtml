@@ -3,6 +3,8 @@
 @using ClothingShop.Services
 @{
     ViewBag.Title = "Chi tiết nhà cung cấp";
+    var currentUser = SessionHelper.CurrentUser;
+    bool isAdmin = currentUser != null && currentUser.IsAdmin;
     decimal totalImport = ViewBag.TotalImportValue != null ? (decimal)ViewBag.TotalImportValue : 0m;
     decimal totalPaid = ViewBag.TotalPaid != null ? (decimal)ViewBag.TotalPaid : 0m;
     decimal totalDebt = ViewBag.TotalDebt != null ? (decimal)ViewBag.TotalDebt : 0m;
@@ -77,6 +79,7 @@
                         string stBadge = r.Status == ImportReceiptStatus.Approved ? "bg-success"
                             : r.Status == ImportReceiptStatus.Rejected ? "bg-danger"
                             : "bg-warning text-dark";
+                        decimal remainDebt = Math.Max(0m, r.TotalAmount - r.PaidAmount);
                         <tr>
                             <td class="ps-4 fw-bold">@r.ReceiptCode</td>
                             <td class="small text-muted">@r.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
@@ -84,7 +87,20 @@
                             <td class="text-end fw-semibold">@PriceFormatter.Vnd(r.TotalAmount)</td>
                             <td class="text-end text-success">@PriceFormatter.Vnd(r.PaidAmount)</td>
                             <td class="text-center pe-4">
-                                <a href="@Url.Action("Details", "ImportReceipt", new { id = r.ReceiptId })" class="btn btn-outline-dark btn-sm rounded-pill">Xem phiếu</a>
+                                <div class="d-flex justify-content-center align-items-center gap-1 flex-wrap">
+                                    <a href="@Url.Action("Details", "ImportReceipt", new { id = r.ReceiptId })" class="btn btn-outline-dark btn-sm rounded-pill">Xem phiếu</a>
+                                    @if (isAdmin && r.Status == ImportReceiptStatus.Approved && remainDebt > 0)
+                                    {
+                                        using (Html.BeginForm("RecordPayment", "Supplier", FormMethod.Post, new { @class = "d-inline-flex gap-1 align-items-center" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="supplierId" value="@Model.SupplierId" />
+                                            <input type="hidden" name="receiptId" value="@r.ReceiptId" />
+                                            <input type="number" name="amount" value="@((long)remainDebt)" min="1000" max="@((long)remainDebt)" step="1000" class="form-control form-control-sm" style="width: 115px;" required />
+                                            <button type="submit" class="btn btn-dark btn-sm rounded-pill">Trả nợ</button>
+                                        }
+                                    }
+                                </div>
                             </td>
                         </tr>
                     }

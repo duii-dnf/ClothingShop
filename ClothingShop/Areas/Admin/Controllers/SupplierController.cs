@@ -173,6 +173,42 @@ namespace ClothingShop.Areas.Admin.Controllers
             return RedirectToAction("Index");
         }
 
+        // POST: Admin/Supplier/RecordPayment (Tách riêng nghiệp vụ thanh toán công nợ NCC khỏi quy trình lập phiếu nhập kho)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [AdminAuthorize(Roles = AppRoles.Admin)]
+        public ActionResult RecordPayment(int supplierId, int receiptId, decimal amount)
+        {
+            if (amount <= 0)
+            {
+                TempData["Error"] = "Số tiền thanh toán công nợ phải lớn hơn 0.";
+                return RedirectToAction("Details", new { id = supplierId });
+            }
+
+            var receipt = db.ImportReceipts.FirstOrDefault(r => r.ReceiptId == receiptId && r.SupplierId == supplierId);
+            if (receipt == null) return HttpNotFound();
+
+            if (receipt.Status != ImportReceiptStatus.Approved)
+            {
+                TempData["Error"] = "Chỉ được thanh toán công nợ cho phiếu nhập đã duyệt nhập kho.";
+                return RedirectToAction("Details", new { id = supplierId });
+            }
+
+            decimal remain = receipt.TotalAmount - receipt.PaidAmount;
+            if (amount > remain)
+            {
+                TempData["Error"] = $"Số tiền thanh toán vượt quá công nợ còn lại ({ClothingShop.Services.PriceFormatter.Vnd(remain)}).";
+                return RedirectToAction("Details", new { id = supplierId });
+            }
+
+            receipt.PaidAmount += amount;
+            receipt.PayableStatus = receipt.PaidAmount >= receipt.TotalAmount ? PayableStatuses.Paid : PayableStatuses.Partial;
+            db.SaveChanges();
+
+            TempData["Success"] = $"Đã ghi nhận thanh toán công nợ {ClothingShop.Services.PriceFormatter.Vnd(amount)} cho phiếu {receipt.ReceiptCode}.";
+            return RedirectToAction("Details", new { id = supplierId });
+        }
+
         private void ValidateSupplier(Supplier model, bool isEdit)
         {
             if (string.IsNullOrWhiteSpace(model.Name))

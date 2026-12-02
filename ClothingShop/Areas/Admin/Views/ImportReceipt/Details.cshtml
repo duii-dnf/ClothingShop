@@ -16,13 +16,9 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h3 class="fw-bold mb-1">Phiếu nhập kho @Model.ReceiptCode</h3>
-        <span class="badge @stBadge rounded-pill px-3">@Model.Status</span>
-        @if (isApproved)
-        {
-            <span class="badge @(remaining == 0 ? "bg-success bg-opacity-10 text-success border border-success" : "bg-warning bg-opacity-10 text-dark border border-warning") rounded-pill ms-1">
-                @(remaining == 0 ? "Đã thanh toán đủ" : "Còn nợ NCC: " + PriceFormatter.Vnd(remaining))
-            </span>
-        }
+        <span class="badge @stBadge rounded-pill px-3">
+            @(isApproved ? "Đã duyệt nhập kho" : isRejected ? "Đã từ chối" : "Chờ duyệt nhập kho")
+        </span>
     </div>
     <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại danh sách</a>
 </div>
@@ -139,37 +135,23 @@
             </div>
         }
 
-        <!-- Công nợ nhà cung cấp (khi đã duyệt) -->
+        <!-- Trạng thái hoàn tất quy trình nhập kho (Tách riêng hoàn toàn khỏi thanh toán NCC) -->
         @if (isApproved)
         {
             <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
-                <div class="card-header bg-white fw-bold py-3">Thanh toán công nợ NCC</div>
+                <div class="card-header bg-success bg-opacity-10 text-success fw-bold py-3">
+                    <i class="bi bi-check-circle-fill me-1"></i>Hoàn tất nhập kho
+                </div>
                 <div class="card-body small">
-                    <div class="d-flex justify-content-between mb-1">
-                        <span class="text-muted">Tổng phải trả:</span>
-                        <strong>@PriceFormatter.Vnd(Model.TotalAmount)</strong>
-                    </div>
-                    <div class="d-flex justify-content-between mb-1">
-                        <span class="text-muted">Đã thanh toán:</span>
-                        <strong class="text-success">@PriceFormatter.Vnd(Model.PaidAmount)</strong>
-                    </div>
-                    <div class="d-flex justify-content-between mb-3 pt-2 border-top">
-                        <span class="fw-bold">Còn lại:</span>
-                        <strong class="text-danger fs-6">@PriceFormatter.Vnd(remaining)</strong>
-                    </div>
-
-                    @if (isAdmin && remaining > 0)
-                    {
-                        using (Html.BeginForm("RecordPayment", "ImportReceipt", new { id = Model.ReceiptId }, FormMethod.Post))
-                        {
-                            @Html.AntiForgeryToken()
-                            <label class="form-label fw-semibold">Ghi nhận thanh toán (VNĐ)</label>
-                            <div class="input-group input-group-sm mb-2">
-                                <input type="number" name="amount" value="@((long)remaining)" min="1000" max="@((long)remaining)" step="1000" class="form-control" required />
-                                <button type="submit" class="btn btn-dark fw-semibold">Thanh toán</button>
-                            </div>
-                        }
-                    }
+                    <p class="mb-2 text-muted">
+                        Hàng hóa trong phiếu <strong>@Model.ReceiptCode</strong> đã được cộng vào tồn kho và ghi nhận đầy đủ trong thẻ kho (<code>InventoryLogs</code>).
+                    </p>
+                    <p class="mb-3 text-muted">
+                        Nghiệp vụ đối soát &amp; thanh toán công nợ nhà cung cấp được quản lý riêng biệt tại hồ sơ Nhà cung cấp.
+                    </p>
+                    <a href="@Url.Action("Details", "Supplier", new { id = Model.SupplierId })" class="btn btn-outline-dark btn-sm rounded-pill w-100 fw-semibold">
+                        <i class="bi bi-buildings me-1"></i>Xem hồ sơ &amp; công nợ NCC
+                    </a>
                 </div>
             </div>
         }

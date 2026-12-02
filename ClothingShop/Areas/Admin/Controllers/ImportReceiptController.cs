@@ -24,9 +24,9 @@ namespace ClothingShop.Areas.Admin.Controllers
             ViewBag.PendingCount = all.Count(r => r.Status == ImportReceiptStatus.Pending);
             ViewBag.ApprovedCount = all.Count(r => r.Status == ImportReceiptStatus.Approved);
             ViewBag.RejectedCount = all.Count(r => r.Status == ImportReceiptStatus.Rejected);
-            ViewBag.TotalUnpaidDebt = all
+            ViewBag.TotalApprovedImportValue = all
                 .Where(r => r.Status == ImportReceiptStatus.Approved)
-                .Sum(r => r.TotalAmount - r.PaidAmount);
+                .Sum(r => r.TotalAmount);
 
             var query = db.ImportReceipts
                 .Include(r => r.Supplier)
@@ -360,43 +360,6 @@ namespace ClothingShop.Areas.Admin.Controllers
 
             db.SaveChanges();
             TempData["Success"] = $"Đã từ chối phiếu nhập {receipt.ReceiptCode}.";
-            return RedirectToAction("Details", new { id });
-        }
-
-        // POST: Admin/ImportReceipt/RecordPayment/5 (Chỉ Admin thanh toán công nợ NCC)
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        [AdminAuthorize(Roles = AppRoles.Admin)]
-        public ActionResult RecordPayment(int id, decimal amount)
-        {
-            if (amount <= 0)
-            {
-                TempData["Error"] = "Số tiền thanh toán công nợ phải lớn hơn 0.";
-                return RedirectToAction("Details", new { id });
-            }
-
-            var receipt = db.ImportReceipts.Find(id);
-            if (receipt == null) return HttpNotFound();
-
-            if (receipt.Status != ImportReceiptStatus.Approved)
-            {
-                TempData["Error"] = "Chỉ được thanh toán công nợ cho phiếu nhập đã duyệt.";
-                return RedirectToAction("Details", new { id });
-            }
-
-            decimal nextPaid = receipt.PaidAmount + amount;
-            if (nextPaid > receipt.TotalAmount)
-            {
-                decimal remain = receipt.TotalAmount - receipt.PaidAmount;
-                TempData["Error"] = $"Số tiền thanh toán vượt quá công nợ còn lại ({PriceFormatter.Vnd(remain)}).";
-                return RedirectToAction("Details", new { id });
-            }
-
-            receipt.PaidAmount = nextPaid;
-            receipt.PayableStatus = nextPaid >= receipt.TotalAmount ? PayableStatuses.Paid : PayableStatuses.Partial;
-            db.SaveChanges();
-
-            TempData["Success"] = $"Đã ghi nhận thanh toán {PriceFormatter.Vnd(amount)} cho phiếu nhập {receipt.ReceiptCode}.";
             return RedirectToAction("Details", new { id });
         }
 

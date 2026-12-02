@@ -44,6 +44,12 @@
                         </li>
                     }
                     <li class="nav-item">
+                        <a href="@Url.Action("Index", "InventoryReport", new { area = "Admin" })"
+                           class="nav-link rounded-3 admin-sidebar-link @(currentCtrl == "InventoryReport" ? "bg-warning text-dark fw-bold" : "text-white-50")">
+                            <i class="bi bi-clipboard-data-fill me-2"></i>Thống kê tồn kho
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a href="@Url.Action("Index", "Category", new { area = "Admin" })"
                            class="nav-link rounded-3 admin-sidebar-link @(currentCtrl == "Category" ? "bg-warning text-dark fw-bold" : "text-white-50")">
                             <i class="bi bi-grid-fill me-2"></i>Loại sản phẩm

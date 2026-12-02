@@ -17,6 +17,7 @@ namespace ClothingShop.Controllers
         }
 
         public ActionResult Index(
+            int? parentCategoryId = null,
             int? categoryId = null,
             string keyword = null,
             string searchString = null,
@@ -33,6 +34,7 @@ namespace ClothingShop.Controllers
             string cleanGender = !string.IsNullOrWhiteSpace(gender) ? gender.Trim() : null;
             string currentSort = ProductSorting.Normalize(sort);
 
+            var allCategories = db.Categories.Where(c => c.IsActive).OrderBy(c => c.CategoryId).ToList();
             var query = db.Products.Include(p => p.Category).Where(p => p.IsActive);
 
             if (!string.IsNullOrEmpty(filter))
@@ -45,12 +47,19 @@ namespace ClothingShop.Controllers
             }
 
             Category activeCategory = null;
-            if (categoryId.HasValue)
-            {
-                activeCategory = db.Categories.FirstOrDefault(c => c.CategoryId == categoryId.Value && c.IsActive);
+            int? resolvedParentId = parentCategoryId;
+            int? effectiveCategoryId = categoryId ?? parentCategoryId;
 
-                var catIds = db.Categories
-                    .Where(c => c.IsActive && (c.CategoryId == categoryId.Value || c.ParentId == categoryId.Value))
+            if (effectiveCategoryId.HasValue)
+            {
+                activeCategory = allCategories.FirstOrDefault(c => c.CategoryId == effectiveCategoryId.Value);
+                if (activeCategory != null)
+                {
+                    resolvedParentId = activeCategory.ParentId ?? activeCategory.CategoryId;
+                }
+
+                var catIds = allCategories
+                    .Where(c => c.CategoryId == effectiveCategoryId.Value || c.ParentId == effectiveCategoryId.Value)
                     .Select(c => c.CategoryId)
                     .ToList();
                 query = query.Where(p => catIds.Contains(p.CategoryId));
@@ -84,9 +93,37 @@ namespace ClothingShop.Controllers
 
             var products = query.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList();
 
-            ViewBag.AllCategories = db.Categories.Where(c => c.IsActive).OrderBy(c => c.CategoryId).ToList();
+            // Đếm số sản phẩm theo từng danh mục cấp 1 (gồm cả con) và cấp 2
+            var directCounts = db.Products
+                .Where(p => p.IsActive)
+                .GroupBy(p => p.CategoryId)
+                .ToDictionary(g => g.Key, g => g.Count());
+
+            var categoryCounts = new System.Collections.Generic.Dictionary<int, int>();
+            foreach (var cat in allCategories)
+            {
+                if (cat.ParentId == null)
+                {
+                    int sum = directCounts.ContainsKey(cat.CategoryId) ? directCounts[cat.CategoryId] : 0;
+                    foreach (var ch in allCategories.Where(c => c.ParentId == cat.CategoryId))
+                    {
+                        if (directCounts.ContainsKey(ch.CategoryId))
+                            sum += directCounts[ch.CategoryId];
+                    }
+                    categoryCounts[cat.CategoryId] = sum;
+                }
+                else
+                {
+                    categoryCounts[cat.CategoryId] = directCounts.ContainsKey(cat.CategoryId) ? directCounts[cat.CategoryId] : 0;
+                }
+            }
+
+            ViewBag.AllCategories = allCategories;
+            ViewBag.CategoryProductCounts = categoryCounts;
             ViewBag.CurrentCategory = activeCategory;
+            ViewBag.ParentCategoryId = resolvedParentId;
             ViewBag.CategoryId = categoryId;
+            ViewBag.EffectiveCategoryId = effectiveCategoryId;
             ViewBag.Keyword = term;
             ViewBag.Sort = currentSort;
             ViewBag.Gender = cleanGender;

@@ -15,7 +15,7 @@ namespace ClothingShop.Areas.Admin.Controllers
         private ClothingShopDBEntities db = new ClothingShopDBEntities();
 
         // GET: Admin/Dashboard
-        public ActionResult Index(DateTime? fromDate, DateTime? toDate)
+        public ActionResult Index(DateTime? fromDate, DateTime? toDate, string status = null)
         {
             var ordersQuery = db.Orders.AsQueryable();
             var importsQuery = db.ImportReceipts.AsQueryable();
@@ -33,13 +33,27 @@ namespace ClothingShop.Areas.Admin.Controllers
                 importsQuery = importsQuery.Where(r => r.CreatedAt < end);
             }
 
-            var ordersList = ordersQuery.Include(o => o.User).ToList();
+            var ordersList = ordersQuery
+                .Include(o => o.User)
+                .Include(o => o.Coupon)
+                .Include("OrderDetails.Product")
+                .ToList();
             var importsList = importsQuery.ToList();
 
-            // 1. KPI cốt lõi (gọn gàng, chỉ 4 thẻ chính)
-            decimal revenue = ordersList
+            // 1. KPI cốt lõi & Tổng hợp tài chính chi tiết
+            var paidCompletedOrders = ordersList
                 .Where(o => o.Status == OrderStatus.Completed && o.PaymentStatus == "Paid")
+                .ToList();
+
+            decimal revenue = paidCompletedOrders.Sum(o => o.TotalAmount);
+            decimal revenueSubtotal = paidCompletedOrders.Sum(o => o.Subtotal);
+            decimal revenueShipping = paidCompletedOrders.Sum(o => o.ShippingFee);
+            decimal revenueDiscount = paidCompletedOrders.Sum(o => o.DiscountAmount);
+
+            decimal allActiveOrdersTotal = ordersList
+                .Where(o => o.Status != OrderStatus.Cancelled)
                 .Sum(o => o.TotalAmount);
+
             decimal refundedAmount = ordersList
                 .Where(o => o.Status == OrderStatus.Cancelled && o.PaymentStatus == "Refunded")
                 .Sum(o => o.TotalAmount);
@@ -56,6 +70,10 @@ namespace ClothingShop.Areas.Admin.Controllers
             int donDaHuy = ordersList.Count(o => o.Status == OrderStatus.Cancelled);
 
             ViewBag.TongDoanhThu = revenue;
+            ViewBag.TongTienHangThucThu = revenueSubtotal;
+            ViewBag.TongPhiShipThucThu = revenueShipping;
+            ViewBag.TongGiamGiaThucThu = revenueDiscount;
+            ViewBag.TongGiaTriDonHopLe = allActiveOrdersTotal;
             ViewBag.TongTienDaHoan = refundedAmount;
             ViewBag.DonDaHoanTien = refundedCount;
             ViewBag.TongDonHang = ordersList.Count;
@@ -137,13 +155,15 @@ namespace ClothingShop.Areas.Admin.Controllers
 
             ViewBag.FromDate = fromDate;
             ViewBag.ToDate = toDate;
+            ViewBag.StatusFilter = status;
 
-            var recentOrders = ordersList
-                .OrderByDescending(o => o.OrderDate)
-                .Take(8)
-                .ToList();
+            IEnumerable<Order> detailedOrders = ordersList.OrderByDescending(o => o.OrderDate);
+            if (!string.IsNullOrWhiteSpace(status))
+            {
+                detailedOrders = detailedOrders.Where(o => o.Status == status);
+            }
 
-            return View(recentOrders);
+            return View(detailedOrders.ToList());
         }
 
         protected override void Dispose(bool disposing)

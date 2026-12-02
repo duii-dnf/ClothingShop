@@ -3,7 +3,7 @@
 @using ClothingShop.Services
 @{
     ViewBag.Title = "Quản lý phiếu nhập kho";
-    decimal totalDebt = ViewBag.TotalUnpaidDebt != null ? (decimal)ViewBag.TotalUnpaidDebt : 0m;
+    decimal totalApprovedValue = ViewBag.TotalApprovedImportValue != null ? (decimal)ViewBag.TotalApprovedImportValue : 0m;
     int currentPage = ViewBag.CurrentPage != null ? (int)ViewBag.CurrentPage : 1;
     int totalPages = ViewBag.TotalPages != null ? (int)ViewBag.TotalPages : 1;
     int totalCount = ViewBag.TotalCount != null ? (int)ViewBag.TotalCount : Model.Count();
@@ -30,8 +30,8 @@
     </div>
     <div class="col-6 col-md-3">
         <div class="card border-0 rounded-4 shadow-sm p-3">
-            <small class="text-muted">Công nợ NCC chưa trả</small>
-            <strong class="fs-5 fw-bold text-danger">@PriceFormatter.Vnd(totalDebt)</strong>
+            <small class="text-muted">Tổng giá trị đã nhập kho</small>
+            <strong class="fs-5 fw-bold text-primary">@PriceFormatter.Vnd(totalApprovedValue)</strong>
         </div>
     </div>
 </div>
@@ -63,16 +63,15 @@
                     <th>Nhà cung cấp</th>
                     <th>Người lập</th>
                     <th>Ngày lập</th>
-                    <th class="text-center">Trạng thái</th>
-                    <th class="text-center">Công nợ</th>
-                    <th class="text-end">Tổng tiền</th>
+                    <th class="text-center">Trạng thái nhập kho</th>
+                    <th class="text-end">Tổng giá trị nhập</th>
                     <th class="text-center pe-4">Thao tác</th>
                 </tr>
             </thead>
             <tbody>
                 @if (!Model.Any())
                 {
-                    <tr><td colspan="8" class="text-center text-muted py-4">Chưa có phiếu nhập kho nào.</td></tr>
+                    <tr><td colspan="7" class="text-center text-muted py-4">Chưa có phiếu nhập kho nào.</td></tr>
                 }
                 else
                 {
@@ -81,12 +80,9 @@
                         string stBadge = r.Status == ImportReceiptStatus.Approved ? "bg-success"
                             : r.Status == ImportReceiptStatus.Rejected ? "bg-danger"
                             : "bg-warning text-dark";
-                        string payBadge = r.PayableStatus == PayableStatuses.Paid ? "bg-success bg-opacity-10 text-success border border-success"
-                            : r.PayableStatus == PayableStatuses.Partial ? "bg-warning bg-opacity-10 text-dark border border-warning"
-                            : "bg-light text-secondary border";
-                        string payText = r.PayableStatus == PayableStatuses.Paid ? "Đã trả đủ"
-                            : r.PayableStatus == PayableStatuses.Partial ? "Trả 1 phần"
-                            : "Chưa thanh toán";
+                        string stText = r.Status == ImportReceiptStatus.Approved ? "Đã nhập kho"
+                            : r.Status == ImportReceiptStatus.Rejected ? "Đã từ chối"
+                            : "Chờ duyệt";
 
                         <tr>
                             <td class="ps-4 fw-bold">@r.ReceiptCode</td>
@@ -95,17 +91,7 @@
                             </td>
                             <td class="small text-muted">@(r.CreatedByUser != null ? r.CreatedByUser.FullName : "-")</td>
                             <td class="small text-muted">@r.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
-                            <td class="text-center"><span class="badge @stBadge rounded-pill px-3">@r.Status</span></td>
-                            <td class="text-center">
-                                @if (r.Status == ImportReceiptStatus.Approved)
-                                {
-                                    <span class="badge @payBadge rounded-pill">@payText</span>
-                                }
-                                else
-                                {
-                                    <span class="small text-muted">-</span>
-                                }
-                            </td>
+                            <td class="text-center"><span class="badge @stBadge rounded-pill px-3">@stText</span></td>
                             <td class="text-end fw-bold text-danger">@PriceFormatter.Vnd(r.TotalAmount)</td>
                             <td class="text-center pe-4">
                                 <a href="@Url.Action("Details", new { id = r.ReceiptId })" class="btn btn-dark btn-sm rounded-pill px-3">Chi tiết</a>

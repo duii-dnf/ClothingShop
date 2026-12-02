@@ -1,26 +1,38 @@
 ﻿@model IEnumerable<ClothingShop.ViewModels.MenuItemViewModel>
+@{
+    int activeCatId = 0;
+    int activeParentId = 0;
+    int.TryParse(Request.QueryString["categoryId"], out activeCatId);
+    int.TryParse(Request.QueryString["parentCategoryId"], out activeParentId);
+}
 
 @if (Model != null)
 {
     foreach (var parent in Model)
     {
+        bool isParentSelected = activeCatId == parent.Id || activeParentId == parent.Id
+            || (parent.Children != null && parent.Children.Any(ch => ch.Id == activeCatId));
+
         if (parent.Children != null && parent.Children.Any())
         {
             <li class="nav-item dropdown">
-                <a class="nav-link dropdown-toggle fw-semibold" href="@Url.Action("Index", "Product", new { categoryId = parent.Id })" role="button" data-bs-toggle="dropdown">
+                <a class="nav-link dropdown-toggle fw-semibold @(isParentSelected ? "active text-danger" : "")"
+                   href="@Url.Action("Index", "Product", new { parentCategoryId = parent.Id })" role="button" data-bs-toggle="dropdown">
                     @parent.Name
                 </a>
-                <ul class="dropdown-menu shadow-sm">
+                <ul class="dropdown-menu shadow-sm border-0 rounded-3">
                     <li>
-                        <a class="dropdown-item fw-semibold" href="@Url.Action("Index", "Product", new { categoryId = parent.Id })">
-                            Tất cả @parent.Name
+                        <a class="dropdown-item fw-semibold @(activeCatId == parent.Id || (activeParentId == parent.Id && activeCatId == 0) ? "active bg-dark text-white" : "")"
+                           href="@Url.Action("Index", "Product", new { parentCategoryId = parent.Id })">
+                            <i class="bi bi-grid me-1"></i>Tất cả @parent.Name
                         </a>
                     </li>
                     <li><hr class="dropdown-divider" /></li>
                     @foreach (var child in parent.Children)
                     {
                         <li>
-                            <a class="dropdown-item" href="@Url.Action("Index", "Product", new { categoryId = child.Id })">
+                            <a class="dropdown-item @(activeCatId == child.Id ? "active bg-dark text-white fw-semibold" : "")"
+                               href="@Url.Action("Index", "Product", new { parentCategoryId = parent.Id, categoryId = child.Id })">
                                 @child.Name
                             </a>
                         </li>
@@ -31,7 +43,8 @@
         else
         {
             <li class="nav-item">
-                <a class="nav-link fw-semibold" href="@Url.Action("Index", "Product", new { categoryId = parent.Id })">
+                <a class="nav-link fw-semibold @(activeCatId == parent.Id || activeParentId == parent.Id ? "active text-danger" : "")"
+                   href="@Url.Action("Index", "Product", new { parentCategoryId = parent.Id })">
                     @parent.Name
                 </a>
             </li>

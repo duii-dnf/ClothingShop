@@ -1,0 +1,240 @@
+@model IEnumerable<ClothingShop.ViewModels.InventoryReportItemVM>
+@using ClothingShop.Models
+@using ClothingShop.Services
+@{
+    ViewBag.Title = "Thống kê tồn kho (Đầu - Giữa - Cuối kỳ)";
+    DateTime fromDate = ViewBag.FromDate != null ? (DateTime)ViewBag.FromDate : DateTime.Today;
+    DateTime midDate = ViewBag.MidDate != null ? (DateTime)ViewBag.MidDate : DateTime.Today;
+    DateTime toDate = ViewBag.ToDate != null ? (DateTime)ViewBag.ToDate : DateTime.Today;
+    int? categoryId = ViewBag.CategoryId as int?;
+    string stockStatus = ViewBag.StockStatus as string ?? "";
+    var categories = ViewBag.Categories as List<Category> ?? new List<Category>();
+
+    int totalOpening = ViewBag.TotalOpening != null ? (int)ViewBag.TotalOpening : 0;
+    int totalMid = ViewBag.TotalMid != null ? (int)ViewBag.TotalMid : 0;
+    int totalClosing = ViewBag.TotalClosing != null ? (int)ViewBag.TotalClosing : 0;
+    int totalImport = ViewBag.TotalImport != null ? (int)ViewBag.TotalImport : 0;
+    int totalExport = ViewBag.TotalExport != null ? (int)ViewBag.TotalExport : 0;
+    decimal totalClosingValue = ViewBag.TotalClosingValue != null ? (decimal)ViewBag.TotalClosingValue : 0m;
+    int outCount = ViewBag.OutOfStockCount != null ? (int)ViewBag.OutOfStockCount : 0;
+    int lowCount = ViewBag.LowStockCount != null ? (int)ViewBag.LowStockCount : 0;
+
+    var rows = Model != null ? Model.ToList() : new List<ClothingShop.ViewModels.InventoryReportItemVM>();
+}
+
+<!-- Bộ lọc kỳ thống kê tồn kho -->
+<div class="card border-0 rounded-4 shadow-sm p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Từ ngày (Đầu kỳ)</label>
+            <input type="date" name="fromDate" value="@fromDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm rounded-pill" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Đến ngày (Cuối kỳ)</label>
+            <input type="date" name="toDate" value="@toDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm rounded-pill" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Danh mục sản phẩm</label>
+            <select name="categoryId" class="form-select form-select-sm rounded-pill">
+                <option value="">-- Tất cả danh mục --</option>
+                @foreach (var c in categories.Where(x => x.ParentId == null))
+                {
+                    <option value="@c.CategoryId" @(categoryId == c.CategoryId ? "selected" : "")>@c.Name</option>
+                    foreach (var ch in categories.Where(x => x.ParentId == c.CategoryId))
+                    {
+                        <option value="@ch.CategoryId" @(categoryId == ch.CategoryId ? "selected" : "")>&nbsp;&nbsp;&rsaquo; @ch.Name</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Mức tồn cuối</label>
+            <select name="stockStatus" class="form-select form-select-sm rounded-pill">
+                <option value="">-- Tất cả --</option>
+                <option value="out" @(stockStatus == "out" ? "selected" : "")>Hết hàng (0)</option>
+                <option value="low" @(stockStatus == "low" ? "selected" : "")>Sắp hết (1 - 5)</option>
+                <option value="ok" @(stockStatus == "ok" ? "selected" : "")>Ổn định (&gt; 5)</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <input type="text" name="keyword" value="@ViewBag.Keyword" class="form-control form-control-sm rounded-pill" placeholder="Tìm tên SP..." />
+            <button type="submit" class="btn btn-dark btn-sm rounded-pill px-3 fw-semibold text-nowrap">Thống kê</button>
+            <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- 4 KPI Tồn đầu - Tồn giữa - Nhập/Xuất - Tồn cuối -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-xl-3">
+        <div class="card border-0 rounded-4 shadow-sm bg-white h-100">
+            <div class="card-body p-4">
+                <div class="small text-muted">Tồn đầu kỳ (@fromDate.ToString("dd/MM/yyyy"))</div>
+                <div class="fs-3 fw-bold text-dark mt-1">@totalOpening <small class="fs-6 fw-normal text-muted">SP</small></div>
+                <div class="small text-muted mt-1">Số lượng tồn tính đến 00:00 đầu kỳ</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card border-0 rounded-4 shadow-sm bg-white h-100">
+            <div class="card-body p-4">
+                <div class="small text-muted">Tồn giữa kỳ (@midDate.ToString("dd/MM/yyyy"))</div>
+                <div class="fs-3 fw-bold text-primary mt-1">@totalMid <small class="fs-6 fw-normal text-muted">SP</small></div>
+                <div class="small text-muted mt-1">Mốc giữa khoảng @fromDate.ToString("dd/MM") &ndash; @toDate.ToString("dd/MM")</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card border-0 rounded-4 shadow-sm bg-white h-100">
+            <div class="card-body p-4">
+                <div class="small text-muted">Phát sinh trong kỳ (Nhập / Xuất)</div>
+                <div class="fs-4 fw-bold mt-1">
+                    <span class="text-success">+@totalImport</span>
+                    <span class="text-muted mx-1">/</span>
+                    <span class="text-danger">-@totalExport</span>
+                </div>
+                <div class="small text-muted mt-1">Biến động cộng kho &amp; xuất bán trong kỳ</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card border-0 rounded-4 shadow-sm bg-dark text-white h-100">
+            <div class="card-body p-4">
+                <div class="small text-white-50">Tồn cuối kỳ (@toDate.ToString("dd/MM/yyyy"))</div>
+                <div class="fs-3 fw-bold text-warning mt-1">@totalClosing <small class="fs-6 fw-normal text-white-50">SP</small></div>
+                <div class="small text-info mt-1">
+                    Giá trị: <strong>@PriceFormatter.Vnd(totalClosingValue)</strong> &bull; Hết: @outCount | Sắp hết: @lowCount
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Biểu đồ so sánh Tồn đầu - Tồn giữa - Tồn cuối -->
+<div class="card border-0 rounded-4 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-bar-chart-steps text-primary me-2"></i>Biểu đồ đối chiếu Tồn đầu kỳ &ndash; Tồn giữa kỳ &ndash; Tồn cuối kỳ (Top 8 sản phẩm)</span>
+        <span class="badge bg-light text-muted border">@fromDate.ToString("dd/MM/yyyy") &rarr; @midDate.ToString("dd/MM/yyyy") &rarr; @toDate.ToString("dd/MM/yyyy")</span>
+    </div>
+    <div class="card-body p-4">
+        <div class="position-relative w-100">
+            <canvas id="inventoryCompareChart" height="90"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Bảng chi tiết Xuất - Nhập - Tồn (Đầu / Giữa / Cuối) -->
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+    <div class="card-header bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <span class="fw-bold"><i class="bi bi-clipboard-data-fill text-danger me-2"></i>Bảng chi tiết tồn kho theo sản phẩm (@rows.Count sản phẩm)</span>
+            <div class="small text-muted mt-1">Công thức đối chiếu: <strong>Tồn cuối kỳ = Tồn đầu kỳ + Nhập trong kỳ &minus; Xuất trong kỳ</strong></div>
+        </div>
+        <a href="@Url.Action("Index", "Product")" class="btn btn-outline-dark btn-sm rounded-pill px-3">Quản lý sản phẩm &amp; Biến thể</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-uppercase">
+                <tr>
+                    <th class="ps-4">Mã SP</th>
+                    <th>Tên sản phẩm &amp; Danh mục</th>
+                    <th class="text-center">Tồn đầu<br /><small class="text-muted fw-normal">(@fromDate.ToString("dd/MM"))</small></th>
+                    <th class="text-center text-success">Nhập (+)</th>
+                    <th class="text-center text-danger">Xuất (-)</th>
+                    <th class="text-center text-primary">Tồn giữa<br /><small class="text-muted fw-normal">(@midDate.ToString("dd/MM"))</small></th>
+                    <th class="text-center">Tồn cuối<br /><small class="text-muted fw-normal">(@toDate.ToString("dd/MM"))</small></th>
+                    <th class="text-end">Giá trị tồn cuối</th>
+                    <th class="text-center">Cảnh báo</th>
+                    <th class="text-center pe-4">Thẻ kho</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!rows.Any())
+                {
+                    <tr><td colspan="10" class="text-center text-muted py-4">Không có sản phẩm nào phù hợp điều kiện lọc.</td></tr>
+                }
+                else
+                {
+                    foreach (var r in rows)
+                    {
+                        string stClass = r.ClosingStock <= 0 ? "bg-danger"
+                            : r.ClosingStock <= 5 ? "bg-warning text-dark"
+                            : "bg-success bg-opacity-10 text-success border border-success";
+                        string stText = r.ClosingStock <= 0 ? "Hết hàng"
+                            : r.ClosingStock <= 5 ? "Sắp hết"
+                            : "Ổn định";
+
+                        <tr>
+                            <td class="ps-4 fw-bold">#@r.ProductId</td>
+                            <td>
+                                <div class="fw-semibold">@r.ProductName</div>
+                                <small class="text-muted">@r.CategoryName &bull; @PriceFormatter.Vnd(r.UnitPrice)</small>
+                            </td>
+                            <td class="text-center fw-semibold">@r.OpeningStock</td>
+                            <td class="text-center fw-semibold text-success">@(r.ImportInPeriod > 0 ? "+" + r.ImportInPeriod : "0")</td>
+                            <td class="text-center fw-semibold text-danger">@(r.ExportInPeriod > 0 ? "-" + r.ExportInPeriod : "0")</td>
+                            <td class="text-center fw-bold text-primary">@r.MidStock</td>
+                            <td class="text-center fw-bold fs-6">@r.ClosingStock</td>
+                            <td class="text-end fw-semibold">@PriceFormatter.Vnd(r.ClosingValue)</td>
+                            <td class="text-center"><span class="badge @stClass rounded-pill px-3">@stText</span></td>
+                            <td class="text-center pe-4">
+                                <a href="@Url.Action("Variants", "Product", new { id = r.ProductId })" class="btn btn-outline-dark btn-sm rounded-pill px-3">Biến thể &amp; Log</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+            @if (rows.Any())
+            {
+                <tfoot class="table-dark text-white fw-bold">
+                    <tr>
+                        <td colspan="2" class="ps-4 text-end">TỔNG CỘNG TOÀN KHO (@rows.Count SP):</td>
+                        <td class="text-center">@totalOpening</td>
+                        <td class="text-center text-success">+@totalImport</td>
+                        <td class="text-center text-danger">-@totalExport</td>
+                        <td class="text-center text-info">@totalMid</td>
+                        <td class="text-center text-warning fs-6">@totalClosing</td>
+                        <td class="text-end text-warning">@PriceFormatter.Vnd(totalClosingValue)</td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+</div>
+
+@section scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            if (typeof Chart === 'undefined') return;
+            var canvas = document.getElementById('inventoryCompareChart');
+            if (!canvas) return;
+
+            var labels = @Html.Raw(ViewBag.ChartNamesJson ?? "[]");
+            var openingData = @Html.Raw(ViewBag.ChartOpeningJson ?? "[]");
+            var midData = @Html.Raw(ViewBag.ChartMidJson ?? "[]");
+            var closingData = @Html.Raw(ViewBag.ChartClosingJson ?? "[]");
+
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Tồn đầu kỳ (@fromDate.ToString("dd/MM"))', data: openingData, backgroundColor: 'rgba(108, 117, 125, 0.8)', borderRadius: 5 },
+                        { label: 'Tồn giữa kỳ (@midDate.ToString("dd/MM"))', data: midData, backgroundColor: 'rgba(13, 110, 253, 0.85)', borderRadius: 5 },
+                        { label: 'Tồn cuối kỳ (@toDate.ToString("dd/MM"))', data: closingData, backgroundColor: 'rgba(25, 135, 84, 0.85)', borderRadius: 5 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'top' } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        })();
+    </script>
+}
