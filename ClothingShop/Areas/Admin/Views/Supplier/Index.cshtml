@@ -4,13 +4,21 @@
     ViewBag.Title = "Quản lý nhà cung cấp";
     var currentUser = SessionHelper.CurrentUser;
     bool isAdmin = currentUser != null && currentUser.IsAdmin;
+    int currentPage = ViewBag.CurrentPage != null ? (int)ViewBag.CurrentPage : 1;
+    int totalPages = ViewBag.TotalPages != null ? (int)ViewBag.TotalPages : 1;
+    int totalCount = ViewBag.TotalCount != null ? (int)ViewBag.TotalCount : Model.Count();
+    int pageSize = ViewBag.PageSize != null ? (int)ViewBag.PageSize : 10;
+    int fromItem = totalCount == 0 ? 0 : ((currentPage - 1) * pageSize) + 1;
+    int toItem = Math.Min(currentPage * pageSize, totalCount);
+    string keyword = ViewBag.Keyword as string;
+    string status = ViewBag.Status as string;
 }
 
 <div class="row g-3 mb-4 text-center">
     <div class="col-md-4">
         <div class="card border-0 rounded-4 shadow-sm p-3">
             <small class="text-muted">Tổng nhà cung cấp</small>
-            <strong class="fs-4 fw-bold">@ViewBag.TotalCount</strong>
+            <strong class="fs-4 fw-bold">@ViewBag.TotalCountAll</strong>
         </div>
     </div>
     <div class="col-md-4">
@@ -29,11 +37,11 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
     <form method="get" class="d-flex flex-wrap gap-2">
-        <input type="text" name="keyword" value="@ViewBag.Keyword" class="form-control form-control-sm rounded-pill px-3 w-auto" placeholder="Tìm tên NCC, liên hệ, SĐT..." />
+        <input type="text" name="keyword" value="@keyword" class="form-control form-control-sm rounded-pill px-3 w-auto" placeholder="Tìm tên NCC, liên hệ, SĐT..." />
         <select name="status" class="form-select form-select-sm rounded-pill w-auto">
             <option value="">Tất cả trạng thái</option>
-            <option value="active" @(ViewBag.Status == "active" ? "selected" : "")>Đang hợp tác</option>
-            <option value="inactive" @(ViewBag.Status == "inactive" ? "selected" : "")>Ngừng hợp tác</option>
+            <option value="active" @(status == "active" ? "selected" : "")>Đang hợp tác</option>
+            <option value="inactive" @(status == "inactive" ? "selected" : "")>Ngừng hợp tác</option>
         </select>
         <button type="submit" class="btn btn-dark btn-sm rounded-pill px-3">Lọc</button>
         <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Đặt lại</a>
@@ -44,6 +52,10 @@
             <i class="bi bi-plus-lg me-1"></i>Thêm nhà cung cấp
         </a>
     }
+</div>
+
+<div class="text-muted small mb-2">
+    Hiển thị <strong>@fromItem&ndash;@toItem</strong> / tổng <strong>@totalCount</strong> nhà cung cấp (Trang <strong>@currentPage/@totalPages</strong>)
 </div>
 
 <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
@@ -70,6 +82,9 @@
                 {
                     foreach (var s in Model)
                     {
+                        int receiptCount = s.ImportReceipts != null ? s.ImportReceipts.Count : 0;
+                        bool canDelete = receiptCount == 0;
+
                         <tr>
                             <td class="ps-4">
                                 <div class="fw-bold">@s.Name</div>
@@ -84,7 +99,7 @@
                                 <span class="text-muted">@s.Email</span>
                             </td>
                             <td class="text-center">
-                                <span class="badge bg-light text-dark border rounded-pill px-3">@(s.ImportReceipts != null ? s.ImportReceipts.Count : 0)</span>
+                                <span class="badge bg-light text-dark border rounded-pill px-3">@receiptCount</span>
                             </td>
                             <td class="text-center">
                                 <span class="badge @(s.IsActive ? "bg-success" : "bg-secondary") rounded-pill px-3">
@@ -99,14 +114,33 @@
                                     using (Html.BeginForm("ToggleActive", "Supplier", new { id = s.SupplierId }, FormMethod.Post, new { @class = "d-inline" }))
                                     {
                                         @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn @(s.IsActive ? "btn-outline-warning" : "btn-outline-success") btn-sm rounded-pill">
-                                            @(s.IsActive ? "Ngừng" : "Khôi phục")
+                                        <button type="submit"
+                                                class="btn @(s.IsActive ? "btn-outline-warning" : "btn-outline-success") btn-sm rounded-pill"
+                                                onclick="return confirm('@(s.IsActive ? "Chuyển NCC này sang Ngừng hợp tác? Hệ thống sẽ chặn lập phiếu nhập mới nhưng vẫn giữ nguyên lịch sử chứng từ." : "Khôi phục trạng thái Đang hợp tác cho NCC này?")');">
+                                            @(s.IsActive ? "Ngừng hợp tác" : "Khôi phục")
                                         </button>
                                     }
-                                    using (Html.BeginForm("Delete", "Supplier", new { id = s.SupplierId }, FormMethod.Post, new { @class = "d-inline" }))
+                                    if (canDelete)
                                     {
-                                        @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill" onclick="return confirm('Xóa nhà cung cấp này?');">Xóa</button>
+                                        using (Html.BeginForm("Delete", "Supplier", new { id = s.SupplierId }, FormMethod.Post, new { @class = "d-inline" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit"
+                                                    class="btn btn-outline-danger btn-sm rounded-pill"
+                                                    title="Xóa hồ sơ tạo nhầm (chưa có phiếu nhập)"
+                                                    onclick="return confirm('NCC này chưa có chứng từ nhập kho nào. Bạn chắc chắn muốn xóa vĩnh viễn hồ sơ này?');">
+                                                Xóa
+                                            </button>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <button type="button"
+                                                class="btn btn-outline-secondary btn-sm rounded-pill opacity-50"
+                                                disabled
+                                                title="Đã có @receiptCount phiếu nhập kho liên kết — không thể xóa, hãy dùng nút Ngừng hợp tác để lưu giữ lịch sử.">
+                                            <i class="bi bi-lock-fill me-1"></i>Xóa
+                                        </button>
                                     }
                                 }
                             </td>
@@ -116,4 +150,35 @@
             </tbody>
         </table>
     </div>
+
+    @if (totalPages > 1)
+    {
+        <div class="card-footer bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="small text-muted">Trang @currentPage / @totalPages</div>
+            <nav aria-label="Phân trang nhà cung cấp">
+                <ul class="pagination pagination-sm mb-0 gap-1">
+                    <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                        <a class="page-link rounded-pill px-3 text-dark"
+                           href="@Url.Action("Index", new { keyword = keyword, status = status, page = currentPage - 1 })">
+                            <i class="bi bi-chevron-left"></i> Trước
+                        </a>
+                    </li>
+                    @for (int i = 1; i <= totalPages; i++)
+                    {
+                        bool isCur = (i == currentPage);
+                        <li class="page-item @(isCur ? "active" : "")">
+                            <a class="page-link rounded-pill px-3 @(isCur ? "bg-dark border-dark text-white" : "text-dark")"
+                               href="@Url.Action("Index", new { keyword = keyword, status = status, page = i })">@i</a>
+                        </li>
+                    }
+                    <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                        <a class="page-link rounded-pill px-3 text-dark"
+                           href="@Url.Action("Index", new { keyword = keyword, status = status, page = currentPage + 1 })">
+                            Sau <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
 </div>

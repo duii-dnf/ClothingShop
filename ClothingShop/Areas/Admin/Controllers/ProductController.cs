@@ -28,8 +28,16 @@ namespace ClothingShop.Areas.Admin.Controllers
             if (!string.IsNullOrWhiteSpace(keyword))
                 products = products.Where(p => p.Name.Contains(keyword.Trim()));
 
+            // Lọc được cả danh mục cấp 1 (gồm tất cả danh mục con) lẫn danh mục cấp 2
             if (categoryId.HasValue)
-                products = products.Where(p => p.CategoryId == categoryId.Value);
+            {
+                var catIds = db.Categories
+                    .Where(c => c.CategoryId == categoryId.Value || c.ParentId == categoryId.Value)
+                    .Select(c => c.CategoryId)
+                    .ToList();
+
+                products = products.Where(p => catIds.Contains(p.CategoryId));
+            }
 
             int totalCount = products.Count();
             int totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
@@ -42,7 +50,30 @@ namespace ClothingShop.Areas.Admin.Controllers
                 .Take(pageSize)
                 .ToList();
 
-            ViewBag.CategoryId = new SelectList(db.Categories.OrderBy(c => c.Name), "CategoryId", "Name", categoryId);
+            // Sắp xếp dropdown theo cây 2 cấp (Cha -> Con) để dễ phân biệt khi lọc
+            var allCats = db.Categories.OrderBy(c => c.CategoryId).ToList();
+            var categoryItems = new System.Collections.Generic.List<SelectListItem>();
+            foreach (var root in allCats.Where(c => c.ParentId == null))
+            {
+                categoryItems.Add(new SelectListItem
+                {
+                    Value = root.CategoryId.ToString(),
+                    Text = root.Name,
+                    Selected = categoryId.HasValue && categoryId.Value == root.CategoryId
+                });
+
+                foreach (var child in allCats.Where(c => c.ParentId == root.CategoryId))
+                {
+                    categoryItems.Add(new SelectListItem
+                    {
+                        Value = child.CategoryId.ToString(),
+                        Text = "- " + child.Name,
+                        Selected = categoryId.HasValue && categoryId.Value == child.CategoryId
+                    });
+                }
+            }
+
+            ViewBag.CategoryId = categoryItems;
             ViewBag.SelectedCategoryId = categoryId;
             ViewBag.Keyword = keyword;
             ViewBag.CurrentPage = page;
@@ -71,7 +102,7 @@ namespace ClothingShop.Areas.Admin.Controllers
         public ActionResult Create()
         {
             ViewBag.CategoryId = new SelectList(db.Categories.OrderBy(c => c.Name), "CategoryId", "Name");
-            return View(new Product { Gender = "Unisex", IsActive = true, Stock = 10 });
+            return View(new Product { Gender = "Unisex", IsActive = true, Stock = 0 });
         }
 
         // POST: Admin/Product/Create
@@ -111,6 +142,7 @@ namespace ClothingShop.Areas.Admin.Controllers
                 }
 
                 product.CreatedAt = DateTime.Now;
+                product.Stock = 0;
                 db.Products.Add(product);
                 db.SaveChanges();
 
@@ -130,22 +162,8 @@ namespace ClothingShop.Areas.Admin.Controllers
                 db.SaveChanges();
 
                 var staff = SessionHelper.GetCurrentUser(Session);
-                db.InventoryLogs.Add(new InventoryLog
-                {
-                    ProductId = product.ProductId,
-                    VariantId = initialVariant.VariantId,
-                    ChangeType = "InitialStock",
-                    QuantityChange = product.Stock,
-                    StockAfter = product.Stock,
-                    ReferenceType = "AdminProduct",
-                    ReferenceId = product.ProductId,
-                    Note = "Khởi tạo sản phẩm mới",
-                    CreatedAt = DateTime.Now,
-                    CreatedBy = staff != null ? staff.Email : "Admin"
-                });
-                db.SaveChanges();
 
-                TempData["Success"] = "Thêm sản phẩm thành công.";
+                TempData["Success"] = "Thêm sản phẩm thành công. Hãy cấu hình biến thể và lập Phiếu nhập kho để nhập hàng.";
                 return RedirectToAction("Variants", new { id = product.ProductId });
             }
 
@@ -209,9 +227,12 @@ namespace ClothingShop.Areas.Admin.Controllers
                 existing.Sizes = product.Sizes;
                 existing.Colors = product.Colors;
                 bool hasVariants = db.ProductVariants.Any(v => v.ProductId == existing.ProductId);
-                existing.Stock = hasVariants
-                    ? (db.ProductVariants.Where(v => v.ProductId == existing.ProductId && v.IsActive).Sum(v => (int?)v.Stock) ?? 0)
-                    : product.Stock;
+                if (hasVariants)
+                {
+                    existing.Stock = db.ProductVariants
+                        .Where(v => v.ProductId == existing.ProductId && v.IsActive)
+                        .Sum(v => (int?)v.Stock) ?? 0;
+                }
                 existing.IsActive = product.IsActive;
                 existing.CategoryId = product.CategoryId;
 
@@ -295,73 +316,100 @@ namespace ClothingShop.Areas.Admin.Controllers
         // POST: Admin/Product/UpdateVariantStock
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult UpdateVariantStock(int variantId, int stock, decimal? price, bool isActive = true)
+        public ActionResult UpdateVariantStock(int variantId, decimal? price, bool isActive = true)
         {
             var variant = db.ProductVariants.Include(v => v.Product).FirstOrDefault(v => v.VariantId == variantId);
             if (variant == null) return HttpNotFound();
 
-            if (stock < 0)
-            {
-                TempData["Error"] = "Số lượng tồn kho biến thể không được âm.";
-                return RedirectToAction("Variants", new { id = variant.ProductId });
-            }
             if (price.HasValue && price.Value <= 0)
             {
                 TempData["Error"] = "Giá riêng biến thể phải lớn hơn 0 (hoặc để trống để dùng giá chung).";
                 return RedirectToAction("Variants", new { id = variant.ProductId });
             }
 
-            int oldStock = variant.Stock;
-            int diff = stock - oldStock;
-
-            variant.Stock = stock;
             variant.Price = price;
             variant.IsActive = isActive;
+            db.SaveChanges();
 
-            if (diff != 0)
+            variant.Product.Stock = db.ProductVariants
+                .Where(v => v.ProductId == variant.ProductId && v.IsActive)
+                .Sum(v => (int?)v.Stock) ?? 0;
+            db.SaveChanges();
+
+            TempData["Success"] = $"Đã cập nhật giá / trạng thái biến thể SKU '{variant.SKU}'.";
+            return RedirectToAction("Variants", new { id = variant.ProductId });
+        }
+
+        // POST: Admin/Product/UpdateAllVariants (Lưu hàng loạt giá riêng & trạng thái bằng 1 nút)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult UpdateAllVariants(int productId, int[] variantIds, string[] prices, bool[] isActives)
+        {
+            var product = db.Products.Find(productId);
+            if (product == null) return HttpNotFound();
+
+            if (variantIds == null || variantIds.Length == 0)
             {
-                var staff = SessionHelper.GetCurrentUser(Session);
-                db.InventoryLogs.Add(new InventoryLog
+                TempData["Error"] = "Không có biến thể nào để cập nhật.";
+                return RedirectToAction("Variants", new { id = productId });
+            }
+
+            int count = variantIds.Length;
+            for (int i = 0; i < count; i++)
+            {
+                int vId = variantIds[i];
+                var variant = db.ProductVariants.FirstOrDefault(v => v.VariantId == vId && v.ProductId == productId);
+                if (variant == null) continue;
+
+                string rawPrice = (prices != null && i < prices.Length) ? (prices[i] ?? "").Trim() : "";
+                decimal? parsedPrice = null;
+
+                if (!string.IsNullOrEmpty(rawPrice))
                 {
-                    ProductId = variant.ProductId,
-                    VariantId = variant.VariantId,
-                    ChangeType = "AdminAdjustment",
-                    QuantityChange = diff,
-                    StockAfter = stock,
-                    ReferenceType = "Admin",
-                    ReferenceId = variant.VariantId,
-                    Note = $"Điều chỉnh tồn kho: {oldStock} -> {stock}",
-                    CreatedAt = DateTime.Now,
-                    CreatedBy = staff != null ? staff.Email : "Admin"
-                });
+                    decimal pVal;
+                    if (!decimal.TryParse(rawPrice, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out pVal) || pVal <= 0)
+                    {
+                        TempData["Error"] = $"Giá riêng của biến thể SKU '{variant.SKU}' không hợp lệ (phải lớn hơn 0 hoặc để trống).";
+                        return RedirectToAction("Variants", new { id = productId });
+                    }
+                    parsedPrice = pVal;
+                }
+
+                bool activeVal = (isActives != null && i < isActives.Length) ? isActives[i] : true;
+
+                variant.Price = parsedPrice;
+                variant.IsActive = activeVal;
             }
 
             db.SaveChanges();
 
-            var totalStock = db.ProductVariants.Where(v => v.ProductId == variant.ProductId && v.IsActive).Sum(v => (int?)v.Stock) ?? 0;
-            variant.Product.Stock = totalStock;
+            // Đồng bộ lại tổng tồn kho sản phẩm theo các biến thể đang bán
+            product.Stock = db.ProductVariants
+                .Where(v => v.ProductId == productId && v.IsActive)
+                .Sum(v => (int?)v.Stock) ?? 0;
             db.SaveChanges();
 
-            TempData["Success"] = $"Đã cập nhật biến thể SKU '{variant.SKU}' (Tồn kho: {stock}).";
-            return RedirectToAction("Variants", new { id = variant.ProductId });
+            TempData["Success"] = "Đã lưu toàn bộ thay đổi của các biến thể thành công!";
+            return RedirectToAction("Variants", new { id = productId });
         }
 
         // POST: Admin/Product/CreateVariant
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult CreateVariant(int productId, int? sizeId, int? colorId, string sku, int stock, decimal? price)
+        public ActionResult CreateVariant(int productId, int? sizeId, int? colorId, string sku, decimal? price)
         {
             var product = db.Products.Find(productId);
             if (product == null) return HttpNotFound();
 
-            if (stock < 0)
-            {
-                TempData["Error"] = "Số lượng tồn kho biến thể không được âm.";
-                return RedirectToAction("Variants", new { id = productId });
-            }
             if (price.HasValue && price.Value <= 0)
             {
                 TempData["Error"] = "Giá riêng biến thể phải lớn hơn 0.";
+                return RedirectToAction("Variants", new { id = productId });
+            }
+
+            if (db.ProductVariants.Any(v => v.ProductId == productId && v.SizeId == sizeId && v.ColorId == colorId))
+            {
+                TempData["Error"] = "Biến thể với Size và Màu sắc này đã tồn tại.";
                 return RedirectToAction("Variants", new { id = productId });
             }
 
@@ -374,19 +422,20 @@ namespace ClothingShop.Areas.Admin.Controllers
                 sku = $"SP{productId:000}-{sCode}-{cCode}";
             }
 
-            if (db.ProductVariants.Any(v => v.ProductId == productId && v.SKU == sku))
+            if (db.ProductVariants.Any(v => v.ProductId == productId && v.SKU == sku.Trim()))
             {
                 TempData["Error"] = $"Mã SKU '{sku}' đã tồn tại cho sản phẩm này.";
                 return RedirectToAction("Variants", new { id = productId });
             }
 
+            // Nghiệp vụ kho: Biến thể mới luôn có tồn kho = 0, muốn tăng tồn phải lập Phiếu nhập kho
             var variant = new ProductVariant
             {
                 ProductId = productId,
                 SizeId = sizeId,
                 ColorId = colorId,
                 SKU = sku.Trim(),
-                Stock = stock,
+                Stock = 0,
                 Price = price,
                 IsActive = true,
                 CreatedAt = DateTime.Now
@@ -395,26 +444,12 @@ namespace ClothingShop.Areas.Admin.Controllers
             db.ProductVariants.Add(variant);
             db.SaveChanges();
 
-            var staff = SessionHelper.GetCurrentUser(Session);
-            db.InventoryLogs.Add(new InventoryLog
-            {
-                ProductId = productId,
-                VariantId = variant.VariantId,
-                ChangeType = "VariantCreated",
-                QuantityChange = stock,
-                StockAfter = stock,
-                ReferenceType = "Admin",
-                ReferenceId = variant.VariantId,
-                Note = $"Tạo biến thể mới SKU: {sku}",
-                CreatedAt = DateTime.Now,
-                CreatedBy = staff != null ? staff.Email : "Admin"
-            });
-
-            var totalStock = db.ProductVariants.Where(v => v.ProductId == productId && v.IsActive).Sum(v => (int?)v.Stock) ?? 0;
-            product.Stock = totalStock;
+            product.Stock = db.ProductVariants
+                .Where(v => v.ProductId == productId && v.IsActive)
+                .Sum(v => (int?)v.Stock) ?? 0;
             db.SaveChanges();
 
-            TempData["Success"] = $"Đã thêm biến thể mới '{sku}' thành công!";
+            TempData["Success"] = $"Đã thêm biến thể '{variant.SKU}' (tồn kho: 0). Vui lòng lập Phiếu nhập kho để nhập hàng.";
             return RedirectToAction("Variants", new { id = productId });
         }
 

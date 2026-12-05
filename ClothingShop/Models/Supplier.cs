@@ -11,7 +11,7 @@ namespace ClothingShop.Models
 {
     using System;
     using System.Collections.Generic;
-
+    
     public partial class Supplier
     {
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2214:DoNotCallOverridableMethodsInConstructors")]
@@ -19,7 +19,7 @@ namespace ClothingShop.Models
         {
             this.ImportReceipts = new HashSet<ImportReceipt>();
         }
-
+    
         public int SupplierId { get; set; }
         public string Name { get; set; }
         public string TaxCode { get; set; }
@@ -29,7 +29,7 @@ namespace ClothingShop.Models
         public string Address { get; set; }
         public bool IsActive { get; set; }
         public System.DateTime CreatedAt { get; set; }
-
+    
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<ImportReceipt> ImportReceipts { get; set; }
     }

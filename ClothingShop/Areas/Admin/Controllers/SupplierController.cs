@@ -14,10 +14,13 @@ namespace ClothingShop.Areas.Admin.Controllers
         private readonly ClothingShopDBEntities db = new ClothingShopDBEntities();
 
         // GET: Admin/Supplier (Admin & Staff đều xem được)
-        public ActionResult Index(string keyword, string status)
+        public ActionResult Index(string keyword, string status, int page = 1)
         {
+            const int pageSize = 10;
+            if (page < 1) page = 1;
+
             var all = db.Suppliers.ToList();
-            ViewBag.TotalCount = all.Count;
+            ViewBag.TotalCountAll = all.Count;
             ViewBag.ActiveCount = all.Count(s => s.IsActive);
             ViewBag.InactiveCount = all.Count(s => !s.IsActive);
 
@@ -37,8 +40,25 @@ namespace ClothingShop.Areas.Admin.Controllers
             else if (status == "inactive")
                 query = query.Where(s => !s.IsActive);
 
+            int totalCount = query.Count();
+            int totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+            if (totalPages < 1) totalPages = 1;
+            if (page > totalPages) page = totalPages;
+
             ViewBag.Status = status;
-            return View(query.OrderByDescending(s => s.IsActive).ThenByDescending(s => s.SupplierId).ToList());
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = totalPages;
+            ViewBag.TotalCount = totalCount;
+            ViewBag.PageSize = pageSize;
+
+            var pagedSuppliers = query
+                .OrderByDescending(s => s.IsActive)
+                .ThenByDescending(s => s.SupplierId)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            return View(pagedSuppliers);
         }
 
         // GET: Admin/Supplier/Details/5
@@ -51,10 +71,12 @@ namespace ClothingShop.Areas.Admin.Controllers
                 .FirstOrDefault(s => s.SupplierId == id);
             if (supplier == null) return HttpNotFound();
 
-            var approvedReceipts = supplier.ImportReceipts.Where(r => r.Status == ImportReceiptStatus.Approved).ToList();
+            var receipts = supplier.ImportReceipts ?? new System.Collections.Generic.List<ImportReceipt>();
+            var approvedReceipts = receipts.Where(r => r.Status == ImportReceiptStatus.Approved).ToList();
+
+            ViewBag.TotalReceiptsCount = receipts.Count;
+            ViewBag.ApprovedReceiptsCount = approvedReceipts.Count;
             ViewBag.TotalImportValue = approvedReceipts.Sum(r => r.TotalAmount);
-            ViewBag.TotalPaid = approvedReceipts.Sum(r => r.PaidAmount);
-            ViewBag.TotalDebt = approvedReceipts.Sum(r => r.TotalAmount - r.PaidAmount);
 
             return View(supplier);
         }
@@ -152,7 +174,7 @@ namespace ClothingShop.Areas.Admin.Controllers
             return RedirectToAction("Index");
         }
 
-        // POST: Admin/Supplier/Delete/5 (Chỉ Admin)
+        // POST: Admin/Supplier/Delete/5 (Chỉ Admin - chỉ cho xóa hồ sơ tạo nhầm chưa có chứng từ)
         [HttpPost]
         [ValidateAntiForgeryToken]
         [AdminAuthorize(Roles = AppRoles.Admin)]
@@ -163,50 +185,14 @@ namespace ClothingShop.Areas.Admin.Controllers
 
             if (db.ImportReceipts.Any(r => r.SupplierId == id))
             {
-                TempData["Error"] = "Không thể xóa nhà cung cấp đã có phiếu nhập kho liên kết. Hãy dùng nút Ngừng hợp tác.";
+                TempData["Error"] = $"Không thể xóa nhà cung cấp \"{supplier.Name}\" vì đã phát sinh phiếu nhập kho. Hãy chuyển sang 'Ngừng hợp tác' để giữ nguyên lịch sử chứng từ.";
                 return RedirectToAction("Index");
             }
 
             db.Suppliers.Remove(supplier);
             db.SaveChanges();
-            TempData["Success"] = $"Đã xóa nhà cung cấp \"{supplier.Name}\".";
+            TempData["Success"] = $"Đã xóa hồ sơ nhà cung cấp \"{supplier.Name}\" (chưa phát sinh giao dịch).";
             return RedirectToAction("Index");
-        }
-
-        // POST: Admin/Supplier/RecordPayment (Tách riêng nghiệp vụ thanh toán công nợ NCC khỏi quy trình lập phiếu nhập kho)
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        [AdminAuthorize(Roles = AppRoles.Admin)]
-        public ActionResult RecordPayment(int supplierId, int receiptId, decimal amount)
-        {
-            if (amount <= 0)
-            {
-                TempData["Error"] = "Số tiền thanh toán công nợ phải lớn hơn 0.";
-                return RedirectToAction("Details", new { id = supplierId });
-            }
-
-            var receipt = db.ImportReceipts.FirstOrDefault(r => r.ReceiptId == receiptId && r.SupplierId == supplierId);
-            if (receipt == null) return HttpNotFound();
-
-            if (receipt.Status != ImportReceiptStatus.Approved)
-            {
-                TempData["Error"] = "Chỉ được thanh toán công nợ cho phiếu nhập đã duyệt nhập kho.";
-                return RedirectToAction("Details", new { id = supplierId });
-            }
-
-            decimal remain = receipt.TotalAmount - receipt.PaidAmount;
-            if (amount > remain)
-            {
-                TempData["Error"] = $"Số tiền thanh toán vượt quá công nợ còn lại ({ClothingShop.Services.PriceFormatter.Vnd(remain)}).";
-                return RedirectToAction("Details", new { id = supplierId });
-            }
-
-            receipt.PaidAmount += amount;
-            receipt.PayableStatus = receipt.PaidAmount >= receipt.TotalAmount ? PayableStatuses.Paid : PayableStatuses.Partial;
-            db.SaveChanges();
-
-            TempData["Success"] = $"Đã ghi nhận thanh toán công nợ {ClothingShop.Services.PriceFormatter.Vnd(amount)} cho phiếu {receipt.ReceiptCode}.";
-            return RedirectToAction("Details", new { id = supplierId });
         }
 
         private void ValidateSupplier(Supplier model, bool isEdit)

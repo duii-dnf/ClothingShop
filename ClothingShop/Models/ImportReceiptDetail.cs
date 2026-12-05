@@ -11,7 +11,7 @@ namespace ClothingShop.Models
 {
     using System;
     using System.Collections.Generic;
-
+    
     public partial class ImportReceiptDetail
     {
         public int DetailId { get; set; }
@@ -21,7 +21,7 @@ namespace ClothingShop.Models
         public int Quantity { get; set; }
         public decimal UnitCost { get; set; }
         public decimal LineTotal { get; set; }
-
+    
         public virtual ImportReceipt ImportReceipt { get; set; }
         public virtual Product Product { get; set; }
         public virtual ProductVariant ProductVariant { get; set; }

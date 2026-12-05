@@ -1,8 +1,9 @@
-using System.Linq;
-using System.Web.Mvc;
 using ClothingShop.Models;
 using ClothingShop.Web.Services;
 using ClothingShop.Web.ViewModels;
+using System;
+using System.Linq;
+using System.Web.Mvc;
 
 namespace ClothingShop.Controllers
 {
@@ -64,7 +65,28 @@ namespace ClothingShop.Controllers
             string selectedSize = variant?.ProductSize?.Name ?? variant?.ProductSize?.Code ?? "Freesize";
             string selectedColor = variant?.ProductColor?.Name ?? "Mặc định";
             string colorHex = variant?.ProductColor?.HexCode ?? "#1a1a1a";
-            decimal unitPrice = variant?.Price ?? product.DiscountPrice ?? product.Price;
+            bool hasSale = product.DiscountPrice.HasValue
+               && product.DiscountPrice.Value < product.Price
+               && product.Price > 0;
+            decimal unitPrice;
+
+            if (variant != null && variant.Price.HasValue)
+            {
+                if (hasSale)
+                {
+                    unitPrice = (variant.Price.Value == product.Price)
+                        ? product.DiscountPrice.Value
+                        : Math.Round((variant.Price.Value * product.DiscountPrice.Value / product.Price) / 1000m, 0) * 1000m;
+                }
+                else
+                {
+                    unitPrice = variant.Price.Value;
+                }
+            }
+            else
+            {
+                unitPrice = hasSale ? product.DiscountPrice.Value : product.Price;
+            }
 
             var item = new CartItemVM
             {

@@ -11,7 +11,7 @@ namespace ClothingShop.Models
 {
     using System;
     using System.Collections.Generic;
-
+    
     public partial class ImportReceipt
     {
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2214:DoNotCallOverridableMethodsInConstructors")]
@@ -19,7 +19,7 @@ namespace ClothingShop.Models
         {
             this.ImportReceiptDetails = new HashSet<ImportReceiptDetail>();
         }
-
+    
         public int ReceiptId { get; set; }
         public string ReceiptCode { get; set; }
         public int SupplierId { get; set; }
@@ -34,7 +34,7 @@ namespace ClothingShop.Models
         public Nullable<int> ApprovedByUserId { get; set; }
         public Nullable<System.DateTime> ApprovedAt { get; set; }
         public string RejectReason { get; set; }
-
+    
         public virtual Supplier Supplier { get; set; }
         public virtual User CreatedByUser { get; set; }
         public virtual User ApprovedByUser { get; set; }

@@ -40,8 +40,9 @@
                 </div>
 
                 <div class="col-md-4">
-                    <label class="form-label fw-semibold">Tồn kho</label>
-                    @Html.TextBoxFor(m => m.Stock, new { @class = "form-control", type = "number", min = "0" })
+                    <label class="form-label fw-semibold">Tổng tồn kho</label>
+                    @Html.TextBoxFor(m => m.Stock, new { @class = "form-control bg-light text-muted", @readonly = "readonly" })
+                    <div class="form-text">Tự động cập nhật từ Phiếu nhập kho &amp; Đơn hàng.</div>
                 </div>
 
                 <div class="col-md-6">

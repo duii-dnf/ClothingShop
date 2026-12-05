@@ -5,44 +5,57 @@
     ViewBag.Title = "Chi tiết nhà cung cấp";
     var currentUser = SessionHelper.CurrentUser;
     bool isAdmin = currentUser != null && currentUser.IsAdmin;
+    int totalReceipts = ViewBag.TotalReceiptsCount != null ? (int)ViewBag.TotalReceiptsCount : 0;
+    int approvedReceipts = ViewBag.ApprovedReceiptsCount != null ? (int)ViewBag.ApprovedReceiptsCount : 0;
     decimal totalImport = ViewBag.TotalImportValue != null ? (decimal)ViewBag.TotalImportValue : 0m;
-    decimal totalPaid = ViewBag.TotalPaid != null ? (decimal)ViewBag.TotalPaid : 0m;
-    decimal totalDebt = ViewBag.TotalDebt != null ? (decimal)ViewBag.TotalDebt : 0m;
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h3 class="fw-bold mb-0">@Model.Name</h3>
-    <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại danh sách</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">@Model.Name</h3>
+        <span class="badge @(Model.IsActive ? "bg-success" : "bg-secondary") rounded-pill px-3">
+            @(Model.IsActive ? "Đang hợp tác" : "Ngừng hợp tác")
+        </span>
+    </div>
+    <div class="d-flex gap-2">
+        @if (isAdmin)
+        {
+            <a href="@Url.Action("Edit", new { id = Model.SupplierId })" class="btn btn-dark btn-sm rounded-pill px-3">Chỉnh sửa NCC</a>
+        }
+        <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại danh sách</a>
+    </div>
 </div>
 
+<!-- 3 thẻ thống kê chỉ đọc -->
 <div class="row g-3 mb-4">
     <div class="col-md-4">
         <div class="card border-0 rounded-4 shadow-sm p-3">
-            <small class="text-muted">Tổng giá trị đã nhập (Đã duyệt)</small>
-            <strong class="fs-4 text-dark">@PriceFormatter.Vnd(totalImport)</strong>
+            <small class="text-muted">Tổng phiếu nhập liên kết</small>
+            <strong class="fs-4 text-dark">@totalReceipts</strong>
         </div>
     </div>
     <div class="col-md-4">
         <div class="card border-0 rounded-4 shadow-sm p-3">
-            <small class="text-muted">Đã thanh toán cho NCC</small>
-            <strong class="fs-4 text-success">@PriceFormatter.Vnd(totalPaid)</strong>
+            <small class="text-muted">Phiếu đã duyệt nhập kho</small>
+            <strong class="fs-4 text-success">@approvedReceipts</strong>
         </div>
     </div>
     <div class="col-md-4">
         <div class="card border-0 rounded-4 shadow-sm p-3">
-            <small class="text-muted">Công nợ còn lại</small>
-            <strong class="fs-4 text-danger">@PriceFormatter.Vnd(totalDebt)</strong>
+            <small class="text-muted">Tổng giá trị hàng đã nhập</small>
+            <strong class="fs-4 text-primary">@PriceFormatter.Vnd(totalImport)</strong>
         </div>
     </div>
 </div>
 
+<!-- Thông tin liên hệ -->
 <div class="card border-0 rounded-4 shadow-sm mb-4">
     <div class="card-header bg-white fw-bold py-3">Thông tin liên hệ</div>
     <div class="card-body small">
         <div class="row g-2">
             <div class="col-md-4"><strong>Mã số thuế:</strong> @(string.IsNullOrEmpty(Model.TaxCode) ? "-" : Model.TaxCode)</div>
             <div class="col-md-4"><strong>Người liên hệ:</strong> @(string.IsNullOrEmpty(Model.ContactName) ? "-" : Model.ContactName)</div>
-            <div class="col-md-4"><strong>Trạng thái:</strong> <span class="badge @(Model.IsActive ? "bg-success" : "bg-secondary") rounded-pill">@(Model.IsActive ? "Đang hợp tác" : "Ngừng hợp tác")</span></div>
+            <div class="col-md-4"><strong>Ngày tạo:</strong> @Model.CreatedAt.ToString("dd/MM/yyyy")</div>
             <div class="col-md-4"><strong>Điện thoại:</strong> @(string.IsNullOrEmpty(Model.Phone) ? "-" : Model.Phone)</div>
             <div class="col-md-4"><strong>Email:</strong> @(string.IsNullOrEmpty(Model.Email) ? "-" : Model.Email)</div>
             <div class="col-md-4"><strong>Địa chỉ:</strong> @(string.IsNullOrEmpty(Model.Address) ? "-" : Model.Address)</div>
@@ -50,10 +63,10 @@
     </div>
 </div>
 
+<!-- Lịch sử phiếu nhập (Chỉ xem, không tạo phiếu / không trả nợ tại đây) -->
 <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
-    <div class="card-header bg-white fw-bold py-3 d-flex justify-content-between align-items-center">
-        <span>Lịch sử phiếu nhập từ nhà cung cấp này</span>
-        <a href="@Url.Action("Create", "ImportReceipt")" class="btn btn-dark btn-sm rounded-pill px-3">Lập phiếu nhập mới</a>
+    <div class="card-header bg-white fw-bold py-3">
+        Lịch sử phiếu nhập từ nhà cung cấp này
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -62,15 +75,14 @@
                     <th class="ps-4">Mã phiếu</th>
                     <th>Ngày lập</th>
                     <th class="text-center">Trạng thái</th>
-                    <th class="text-end">Tổng tiền</th>
-                    <th class="text-end">Đã thanh toán</th>
+                    <th class="text-end">Tổng giá trị thực nhập</th>
                     <th class="text-center pe-4">Thao tác</th>
                 </tr>
             </thead>
             <tbody>
                 @if (Model.ImportReceipts == null || !Model.ImportReceipts.Any())
                 {
-                    <tr><td colspan="6" class="text-center text-muted py-4">Chưa có phiếu nhập nào.</td></tr>
+                    <tr><td colspan="5" class="text-center text-muted py-4">Chưa có phiếu nhập nào từ nhà cung cấp này.</td></tr>
                 }
                 else
                 {
@@ -79,28 +91,16 @@
                         string stBadge = r.Status == ImportReceiptStatus.Approved ? "bg-success"
                             : r.Status == ImportReceiptStatus.Rejected ? "bg-danger"
                             : "bg-warning text-dark";
-                        decimal remainDebt = Math.Max(0m, r.TotalAmount - r.PaidAmount);
+                        string stText = r.Status == ImportReceiptStatus.Approved ? "Đã nhập kho"
+                            : r.Status == ImportReceiptStatus.Rejected ? "Đã từ chối"
+                            : "Chờ duyệt";
                         <tr>
                             <td class="ps-4 fw-bold">@r.ReceiptCode</td>
                             <td class="small text-muted">@r.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
-                            <td class="text-center"><span class="badge @stBadge rounded-pill px-3">@r.Status</span></td>
-                            <td class="text-end fw-semibold">@PriceFormatter.Vnd(r.TotalAmount)</td>
-                            <td class="text-end text-success">@PriceFormatter.Vnd(r.PaidAmount)</td>
+                            <td class="text-center"><span class="badge @stBadge rounded-pill px-3">@stText</span></td>
+                            <td class="text-end fw-semibold text-danger">@PriceFormatter.Vnd(r.TotalAmount)</td>
                             <td class="text-center pe-4">
-                                <div class="d-flex justify-content-center align-items-center gap-1 flex-wrap">
-                                    <a href="@Url.Action("Details", "ImportReceipt", new { id = r.ReceiptId })" class="btn btn-outline-dark btn-sm rounded-pill">Xem phiếu</a>
-                                    @if (isAdmin && r.Status == ImportReceiptStatus.Approved && remainDebt > 0)
-                                    {
-                                        using (Html.BeginForm("RecordPayment", "Supplier", FormMethod.Post, new { @class = "d-inline-flex gap-1 align-items-center" }))
-                                        {
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="supplierId" value="@Model.SupplierId" />
-                                            <input type="hidden" name="receiptId" value="@r.ReceiptId" />
-                                            <input type="number" name="amount" value="@((long)remainDebt)" min="1000" max="@((long)remainDebt)" step="1000" class="form-control form-control-sm" style="width: 115px;" required />
-                                            <button type="submit" class="btn btn-dark btn-sm rounded-pill">Trả nợ</button>
-                                        }
-                                    }
-                                </div>
+                                <a href="@Url.Action("Details", "ImportReceipt", new { id = r.ReceiptId })" class="btn btn-outline-dark btn-sm rounded-pill px-3">Xem phiếu</a>
                             </td>
                         </tr>
                     }

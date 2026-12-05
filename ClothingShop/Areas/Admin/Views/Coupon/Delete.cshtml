@@ -1,19 +1,26 @@
 ﻿@model ClothingShop.Models.Coupon
+@using ClothingShop.Services
 @{
     ViewBag.Title = "Xóa mã khuyến mãi";
 }
 
 <h3 class="fw-bold text-danger mb-4">Xác nhận xóa mã khuyến mãi</h3>
 
-<div class="card border-0 shadow-sm col-lg-7">
-    <div class="card-body">
-        <p>Bạn có chắc chắn muốn xóa mã khuyến mãi <strong>@Model.Code</strong> (giảm @Model.DiscountPercent%)?</p>
+<div class="card border-0 rounded-4 shadow-sm col-lg-7">
+    <div class="card-body p-4">
+        <p>Bạn có chắc chắn muốn xóa vĩnh viễn mã khuyến mãi <strong>@Model.Code</strong>?</p>
+        <ul class="small text-muted mb-4">
+            <li>Mức giảm: <strong>-@Model.DiscountPercent%</strong> (tối đa @(Model.MaxDiscount.HasValue ? PriceFormatter.Vnd(Model.MaxDiscount.Value) : "Không giới hạn"))</li>
+            <li>Đơn tối thiểu: @PriceFormatter.Vnd(Model.MinOrder)</li>
+            <li>Số lượt đã dùng: <strong>@Model.UsedCount / @Model.UsageLimit</strong> (chưa phát sinh giao dịch)</li>
+        </ul>
+
         @using (Html.BeginForm())
         {
             @Html.AntiForgeryToken()
             <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-danger">Xác nhận xóa</button>
-                <a href="@Url.Action("Index")" class="btn btn-outline-secondary">Hủy</a>
+                <button type="submit" class="btn btn-danger rounded-pill px-4 fw-semibold">Xác nhận xóa</button>
+                <a href="@Url.Action("Index")" class="btn btn-outline-secondary rounded-pill px-4">Hủy</a>
             </div>
         }
     </div>

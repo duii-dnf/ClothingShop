@@ -69,7 +69,7 @@
                             <span class="badge bg-danger rounded-pill px-3 py-2 fw-bold mb-3">FLASH DEAL LÊN ĐẾN 25%</span>
                             <h1 class="display-4 fw-bold lh-1 mb-3">NHẬP MÃ SALE10 &bull; NEWUSER</h1>
                             <p class="lead text-white-50 mb-4 d-none d-md-block">
-                                Ưu đãi chồng ưu đãi cho thành viên mới. Giao hàng hỏa tốc toàn quốc, kiểm tra trước khi thanh toán.
+                                Ưu đãi hấp dẫn cho thành viên mới. Giao hàng hỏa tốc toàn quốc, kiểm tra trước khi thanh toán.
                             </p>
                             <a href="@Url.Action("Index", "Product")" class="btn btn-danger btn-lg rounded-pill px-4 fw-bold">
                                 Xem tất cả sản phẩm
@@ -90,15 +90,13 @@
 </div>
 
 <!-- 2. Thanh ưu đãi nổi bật -->
-<div class="bg-dark text-white py-2 border-bottom border-secondary">
-    <div class="container">
-        <div class="d-flex flex-wrap justify-content-center gap-3 gap-md-4 fw-bold small text-uppercase">
-            <span><span class="text-warning">★</span> NEW DROP 2026</span>
-            <span><span class="text-warning">★</span> FREESHIP ĐƠN TỪ 500K</span>
-            <span><span class="text-warning">★</span> MÃ SALE10 GIẢM 10%</span>
-            <span><span class="text-warning">★</span> MÃ NEWUSER GIẢM 15%</span>
-            <span><span class="text-warning">★</span> ĐỔI SIZE MIỄN PHÍ 7 NGÀY</span>
-        </div>
+<div class="bg-dark text-white py-2 border-bottom border-secondary small fw-semibold hero-marquee">
+    <div class="hero-marquee-track">
+        <span><i class="bi bi-star-fill text-warning me-1"></i>NEW DROP 2026</span>
+        <span><i class="bi bi-star-fill text-warning me-1"></i>FREESHIP ĐƠN TỪ 500K</span>
+        <span><i class="bi bi-star-fill text-warning me-1"></i>MÃ SALE10 GIẢM 10%</span>
+        <span><i class="bi bi-star-fill text-warning me-1"></i>MÃ NEWUSER GIẢM 15%</span>
+        <span><i class="bi bi-star-fill text-warning me-1"></i>ĐỔI SIZE MIỄN PHÍ 7 NGÀY</span>
     </div>
 </div>
 
@@ -131,7 +129,7 @@
         </div>
     </section>
 
-    <!-- 4. Danh mục nổi bật có hình ảnh sản phẩm thực tế -->
+    <!-- 4. Danh mục nổi bật (Cố định 4 danh mục) -->
     @if (Model.Categories != null && Model.Categories.Any())
     {
         <section class="mb-5">
@@ -145,15 +143,19 @@
                 </a>
             </div>
             <div class="row g-3">
-                @foreach (var cat in Model.Categories)
+                @foreach (var cat in Model.Categories.Take(4))
                 {
                     string catImg = string.IsNullOrEmpty(cat.ImageUrl)
-                        ? Url.Content("~/Content/images/products/sp-01.jpg")
-                        : Url.Content("~/Content/images/products/" + cat.ImageUrl);
+                        ? Url.Content("~/Content/images/products/default.jpg")
+                        : (cat.ImageUrl.StartsWith("http") || cat.ImageUrl.StartsWith("/")
+                            ? cat.ImageUrl
+                            : Url.Content("~/Content/images/products/" + cat.ImageUrl));
                     <div class="col-6 col-md-3">
                         <a href="@Url.Action("Index", "Product", new { categoryId = cat.Id })"
                            class="card border-0 rounded-4 overflow-hidden shadow-sm h-100 text-decoration-none text-dark">
-                            <img src="@catImg" class="card-img-top" alt="@cat.Name" />
+                            <img src="@catImg" class="card-img-top" alt="@cat.Name"
+                                 style="aspect-ratio: 3 / 4; object-fit: cover; object-position: center;"
+                                 onerror="this.src='@Url.Content("~/Content/images/products/default.jpg")'" />
                             <div class="card-body d-flex justify-content-between align-items-center py-3">
                                 <h6 class="fw-bold mb-0">@cat.Name</h6>
                                 <i class="bi bi-arrow-up-right-circle-fill fs-5 text-dark"></i>
@@ -165,7 +167,7 @@
         </section>
     }
 
-    <!-- 5. Hàng mới về (New Arrivals) -->
+    <!-- 5. Hàng mới về (Cố định 8 sản phẩm) -->
     @if (Model.NewProducts != null && Model.NewProducts.Any())
     {
         <section class="mb-5">
@@ -179,7 +181,7 @@
                 </a>
             </div>
             <div class="row g-4">
-                @foreach (var p in Model.NewProducts)
+                @foreach (var p in Model.NewProducts.Take(8))
                 {
                     <div class="col-6 col-md-3">
                         @Html.Partial("_ProductCard", p)
@@ -197,7 +199,7 @@
                     <span class="badge bg-warning text-dark rounded-pill px-3 py-2 fw-bold mb-3 d-inline-block">VOUCHER ĐỘC QUYỀN</span>
                     <h2 class="fw-bold mb-2">MUA CÀNG NHIỀU &mdash; GIẢM CÀNG ĐÃ</h2>
                     <p class="text-white-50 mb-0">
-                        Áp dụng mã khuyến mãi trực tiếp ngay tại bước Thanh toán. Miễn phí vận chuyển toàn quốc cho mọi đơn hàng từ <strong class="text-white">500.000₫</strong>.
+                        Áp dụng mã khuyến mãi trực tiếp ngay tại bước Thanh toán (mỗi đơn áp dụng 1 mã). Miễn phí vận chuyển toàn quốc cho mọi đơn hàng từ <strong class="text-white">500.000₫</strong>.
                     </p>
                 </div>
                 <div class="col-lg-6">
@@ -246,7 +248,7 @@
         </div>
     </section>
 
-    <!-- 7. Khuyến mãi hot (Flash Sale) -->
+    <!-- 7. Khuyến mãi hot (Cố định 8 sản phẩm) -->
     @if (Model.SaleProducts != null && Model.SaleProducts.Any())
     {
         <section class="mb-5">
@@ -260,7 +262,7 @@
                 </a>
             </div>
             <div class="row g-4">
-                @foreach (var p in Model.SaleProducts)
+                @foreach (var p in Model.SaleProducts.Take(8))
                 {
                     <div class="col-6 col-md-3">
                         @Html.Partial("_ProductCard", p)
@@ -270,7 +272,7 @@
         </section>
     }
 
-    <!-- 8. Bán chạy nhất (Best Sellers) -->
+    <!-- 8. Bán chạy nhất (Cố định 8 sản phẩm) -->
     @if (Model.BestSellerProducts != null && Model.BestSellerProducts.Any())
     {
         <section class="mb-5">
@@ -284,7 +286,7 @@
                 </a>
             </div>
             <div class="row g-4">
-                @foreach (var p in Model.BestSellerProducts.Take(4))
+                @foreach (var p in Model.BestSellerProducts.Take(8))
                 {
                     <div class="col-6 col-md-3">
                         @Html.Partial("_ProductCard", p)
@@ -346,54 +348,53 @@
 </div>
 
 @section scripts {
-<script>
-    (function () {
-        // Khởi tạo Bootstrap 5 Carousel tự động chuyển slide mượt mà
-        var heroEl = document.getElementById('heroCarousel');
-        if (heroEl && window.bootstrap && window.bootstrap.Carousel) {
-            var carousel = window.bootstrap.Carousel.getOrCreateInstance(heroEl, {
-                interval: 3500,
-                ride: 'carousel',
-                pause: 'hover',
-                wrap: true
-            });
-            carousel.cycle();
-        }
+    <script>
+            (function () {
+                var heroEl = document.getElementById('heroCarousel');
+                if (heroEl && window.bootstrap && window.bootstrap.Carousel) {
+                    var carousel = window.bootstrap.Carousel.getOrCreateInstance(heroEl, {
+                        interval: 3500,
+                        ride: 'carousel',
+                        pause: 'hover',
+                        wrap: true
+                    });
+                    carousel.cycle();
+                }
 
-        function copyToClipboard(text) {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                return navigator.clipboard.writeText(text);
-            }
-            return new Promise(function (resolve) {
-                var tmp = document.createElement('textarea');
-                tmp.value = text;
-                tmp.className = 'visually-hidden';
-                document.body.appendChild(tmp);
-                tmp.select();
-                try { document.execCommand('copy'); } catch (e) { }
-                document.body.removeChild(tmp);
-                resolve();
-            });
-        }
+                function copyToClipboard(text) {
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        return navigator.clipboard.writeText(text);
+                    }
+                    return new Promise(function (resolve) {
+                        var tmp = document.createElement('textarea');
+                        tmp.value = text;
+                        tmp.className = 'visually-hidden';
+                        document.body.appendChild(tmp);
+                        tmp.select();
+                        try { document.execCommand('copy'); } catch (e) { }
+                        document.body.removeChild(tmp);
+                        resolve();
+                    });
+                }
 
-        document.querySelectorAll('[data-copy-voucher="true"]').forEach(function (btn) {
-            var defaultHtml = btn.innerHTML;
-            var resetTimer = null;
-            btn.addEventListener('click', function () {
-                var code = btn.getAttribute('data-code') || '';
-                copyToClipboard(code).then(function () {
-                    clearTimeout(resetTimer);
-                    btn.classList.remove('btn-dark');
-                    btn.classList.add('btn-success');
-                    btn.innerHTML = '&#10003; Đã lưu';
-                    resetTimer = setTimeout(function () {
-                        btn.classList.remove('btn-success');
-                        btn.classList.add('btn-dark');
-                        btn.innerHTML = defaultHtml;
-                    }, 2000);
+                document.querySelectorAll('[data-copy-voucher="true"]').forEach(function (btn) {
+                    var defaultHtml = btn.innerHTML;
+                    var resetTimer = null;
+                    btn.addEventListener('click', function () {
+                        var code = btn.getAttribute('data-code') || '';
+                        copyToClipboard(code).then(function () {
+                            clearTimeout(resetTimer);
+                            btn.classList.remove('btn-dark');
+                            btn.classList.add('btn-success');
+                            btn.innerHTML = '&#10003; Đã lưu';
+                            resetTimer = setTimeout(function () {
+                                btn.classList.remove('btn-success');
+                                btn.classList.add('btn-dark');
+                                btn.innerHTML = defaultHtml;
+                            }, 2000);
+                        });
+                    });
                 });
-            });
-        });
-    })();
-</script>
+            })();
+    </script>
 }
