@@ -14,9 +14,12 @@ namespace ClothingShop.Areas.Admin.Controllers
         private readonly ClothingShopDBEntities db = new ClothingShopDBEntities();
 
         // GET: Admin/InventoryReport
-        // Thống kê tồn kho: Tồn đầu kỳ, Tồn giữa kỳ, Nhập/Xuất trong kỳ, Tồn cuối kỳ
-        public ActionResult Index(DateTime? fromDate, DateTime? toDate, int? categoryId = null, string keyword = null, string stockStatus = null)
+        // Thống kê tồn kho: Tồn đầu kỳ, Tồn giữa kỳ, Nhập/Xuất trong kỳ, Tồn cuối kỳ (có phân trang 10 SP/trang)
+        public ActionResult Index(DateTime? fromDate, DateTime? toDate, int? categoryId = null, string keyword = null, string stockStatus = null, int page = 1)
         {
+            const int pageSize = 10;
+            if (page < 1) page = 1;
+
             DateTime endDate = (toDate ?? DateTime.Today).Date;
             DateTime startDate = (fromDate ?? new DateTime(endDate.Year, endDate.Month, 1)).Date;
             if (startDate > endDate)
@@ -58,7 +61,6 @@ namespace ClothingShop.Areas.Admin.Controllers
             var products = productQuery.OrderBy(p => p.ProductId).ToList();
             var productIds = products.Select(p => p.ProductId).ToList();
 
-            // Lấy toàn bộ lịch sử kho từ ngày bắt đầu kỳ đến hiện tại để tính lùi chính xác từ tồn hiện tại
             var logsFromStart = db.InventoryLogs
                 .Where(l => productIds.Contains(l.ProductId) && l.CreatedAt >= startInclusive)
                 .ToList()
@@ -128,7 +130,7 @@ namespace ClothingShop.Areas.Admin.Controllers
                     rows = rows.Where(r => r.ClosingStock > 5).ToList();
             }
 
-            // Tổng hợp KPI toàn kho
+            // Tổng hợp KPI toàn kho (tính trên toàn bộ danh sách đã lọc, trước khi phân trang)
             ViewBag.FromDate = startDate;
             ViewBag.MidDate = midDate;
             ViewBag.ToDate = endDate;
@@ -145,14 +147,30 @@ namespace ClothingShop.Areas.Admin.Controllers
             ViewBag.OutOfStockCount = rows.Count(r => r.ClosingStock <= 0);
             ViewBag.LowStockCount = rows.Count(r => r.ClosingStock > 0 && r.ClosingStock <= 5);
 
-            // Dữ liệu biểu đồ so sánh Tồn đầu - Tồn giữa - Tồn cuối (Top 8 sản phẩm có tồn cuối cao nhất)
+            // Biểu đồ Top 8 sản phẩm có tồn cuối cao nhất
             var chartRows = rows.OrderByDescending(r => r.ClosingStock).Take(8).ToList();
             ViewBag.ChartNamesJson = JsonConvert.SerializeObject(chartRows.Select(r => r.ProductName.Length > 22 ? r.ProductName.Substring(0, 22) + "..." : r.ProductName).ToList());
             ViewBag.ChartOpeningJson = JsonConvert.SerializeObject(chartRows.Select(r => r.OpeningStock).ToList());
             ViewBag.ChartMidJson = JsonConvert.SerializeObject(chartRows.Select(r => r.MidStock).ToList());
             ViewBag.ChartClosingJson = JsonConvert.SerializeObject(chartRows.Select(r => r.ClosingStock).ToList());
 
-            return View(rows);
+            // Phân trang (10 SP/trang)
+            int totalCount = rows.Count;
+            int totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+            if (totalPages < 1) totalPages = 1;
+            if (page > totalPages) page = totalPages;
+
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = totalPages;
+            ViewBag.TotalCount = totalCount;
+            ViewBag.PageSize = pageSize;
+
+            var pagedRows = rows
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            return View(pagedRows);
         }
 
         protected override void Dispose(bool disposing)

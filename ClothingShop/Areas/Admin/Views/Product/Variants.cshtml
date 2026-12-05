@@ -8,66 +8,91 @@
     var logs = ViewBag.Logs as List<InventoryLog> ?? new List<InventoryLog>();
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
         <h3 class="fw-bold mb-0">Biến thể &amp; Tồn kho: @Model.Name</h3>
-        <small class="text-muted">Tổng tồn kho hiện tại: <strong>@Model.Stock</strong></small>
+        <small class="text-muted">Tổng tồn kho hiện tại: <strong class="text-dark">@Model.Stock</strong> sản phẩm</small>
     </div>
-    <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm">Quay lại danh sách</a>
+    <div class="d-flex gap-2">
+        <a href="@Url.Action("Create", "ImportReceipt")" class="btn btn-dark btn-sm rounded-pill px-3">
+            <i class="bi bi-box-arrow-in-down me-1"></i>Lập phiếu nhập kho
+        </a>
+        <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại danh sách</a>
+    </div>
 </div>
 
 <!-- Danh sách biến thể hiện có -->
-<div class="card border-0 shadow-sm mb-4">
-    <div class="card-header bg-dark text-white fw-semibold">Danh sách biến thể (Size / Màu)</div>
-    <div class="table-responsive">
-        <table class="table align-middle mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>SKU</th>
-                    <th>Size</th>
-                    <th>Màu sắc</th>
-                    <th>Cập nhật tồn kho / giá riêng / trạng thái</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var v in Model.ProductVariants)
-                {
+<div class="card border-0 rounded-4 shadow-sm mb-4 overflow-hidden">
+    @using (Html.BeginForm("UpdateAllVariants", "Product", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="productId" value="@Model.ProductId" />
+
+        <div class="card-header bg-dark text-white fw-semibold py-3 d-flex justify-content-between align-items-center">
+            <span>Danh sách biến thể (Size / Màu)</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light small text-uppercase">
                     <tr>
-                        <td class="fw-semibold">@v.SKU</td>
-                        <td>@(v.ProductSize != null ? v.ProductSize.Name : "Freesize")</td>
-                        <td>@(v.ProductColor != null ? v.ProductColor.Name : "Mặc định")</td>
-                        <td>
-                            @using (Html.BeginForm("UpdateVariantStock", "Product", FormMethod.Post, new { @class = "row g-2 align-items-center" }))
-                            {
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="variantId" value="@v.VariantId" />
-                                <div class="col-auto">
-                                    <input type="number" name="stock" value="@v.Stock" min="0" class="form-control form-control-sm" size="6" title="Tồn kho" />
-                                </div>
-                                <div class="col-auto">
-                                    <input type="number" name="price" value="@v.Price" min="0" step="1000" class="form-control form-control-sm" size="10" placeholder="Giá riêng (tùy chọn)" />
-                                </div>
-                                <div class="col-auto">
-                                    <select name="isActive" class="form-select form-select-sm">
-                                        <option value="true" @(v.IsActive ? "selected" : "")>Đang bán</option>
-                                        <option value="false" @(!v.IsActive ? "selected" : "")>Ẩn</option>
-                                    </select>
-                                </div>
-                                <div class="col-auto">
-                                    <button type="submit" class="btn btn-dark btn-sm">Lưu</button>
-                                </div>
-                            }
-                        </td>
+                        <th class="ps-3">SKU</th>
+                        <th>Size</th>
+                        <th>Màu sắc</th>
+                        <th class="text-center">Tồn kho</th>
+                        <th>Giá gốc riêng (VNĐ)</th>
+                        <th>Trạng thái</th>
                     </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+                </thead>
+                <tbody>
+                    @foreach (var v in Model.ProductVariants)
+                    {
+                        string priceVal = v.Price.HasValue ? ((long)v.Price.Value).ToString() : "";
+                        <tr>
+                            <td class="ps-3 fw-semibold">
+                                @v.SKU
+                                <input type="hidden" name="variantIds" value="@v.VariantId" />
+                            </td>
+                            <td>@(v.ProductSize != null ? v.ProductSize.Name : "Freesize")</td>
+                            <td>@(v.ProductColor != null ? v.ProductColor.Name : "Mặc định")</td>
+                            <td class="text-center">
+                                <span class="badge @(v.Stock > 0 ? "bg-success bg-opacity-10 text-success border border-success" : "bg-secondary bg-opacity-10 text-secondary border") rounded-pill px-3">
+                                    @v.Stock
+                                </span>
+                            </td>
+                            <td>
+                                <input type="number" name="prices" value="@priceVal" min="1000" step="1000"
+                                       class="form-control form-control-sm" style="max-width: 170px;"
+                                       placeholder="Để trống dùng giá chung" />
+                            </td>
+                            <td>
+                                <select name="isActives" class="form-select form-select-sm" style="max-width: 130px;">
+                                    <option value="true" @(v.IsActive ? "selected" : "")>Đang bán</option>
+                                    <option value="false" @(!v.IsActive ? "selected" : "")>Ẩn</option>
+                                </select>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card-footer bg-white py-3 d-flex justify-content-end">
+            <button type="submit" class="btn btn-dark rounded-pill px-4 fw-semibold">
+                <i class="bi bi-save me-1"></i>Lưu tất cả thay đổi
+            </button>
+        </div>
+    }
 </div>
 
-<!-- Thêm biến thể mới -->
-<div class="card border-0 shadow-sm mb-4">
-    <div class="card-header bg-white fw-semibold">Thêm biến thể mới</div>
+<!-- Thêm biến thể mới (tồn kho mặc định = 0) -->
+<div class="card border-0 rounded-4 shadow-sm mb-4">
+    <div class="card-header bg-white fw-semibold py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>Thêm biến thể mới</span>
+        <small class="text-muted fw-normal">
+            <i class="bi bi-info-circle me-1"></i>Biến thể mới có tồn kho mặc định là <strong>0</strong>. Để tăng tồn kho, hãy lập <strong>Phiếu nhập kho</strong>.
+        </small>
+    </div>
     <div class="card-body">
         @using (Html.BeginForm("CreateVariant", "Product", FormMethod.Post))
         {
@@ -92,17 +117,13 @@
                         }
                     </select>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-4">
                     <label class="form-label small fw-semibold">SKU (để trống tự tạo)</label>
                     <input type="text" name="sku" class="form-control form-control-sm" placeholder="VD: SP001-L-RED" />
                 </div>
-                <div class="col-md-2">
-                    <label class="form-label small fw-semibold">Tồn kho</label>
-                    <input type="number" name="stock" value="10" min="0" class="form-control form-control-sm" required />
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small fw-semibold">Giá riêng</label>
-                    <input type="number" name="price" min="0" step="1000" class="form-control form-control-sm" placeholder="Mặc định" />
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Giá gốc riêng (tùy chọn)</label>
+                    <input type="number" name="price" min="1000" step="1000" class="form-control form-control-sm" placeholder="Để trống dùng giá chung" />
                 </div>
                 <div class="col-md-1 d-grid">
                     <button type="submit" class="btn btn-dark btn-sm">Thêm</button>
@@ -113,13 +134,13 @@
 </div>
 
 <!-- Lịch sử kho -->
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-white fw-semibold">Lịch sử nhập / xuất kho (25 gần nhất)</div>
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+    <div class="card-header bg-white fw-semibold py-3">Lịch sử nhập / xuất kho (25 gần nhất)</div>
     <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
             <thead class="table-light">
                 <tr>
-                    <th>Thời gian</th>
+                    <th class="ps-3">Thời gian</th>
                     <th>Loại thao tác</th>
                     <th class="text-center">Thay đổi</th>
                     <th class="text-center">Tồn sau</th>
@@ -131,7 +152,7 @@
                 @foreach (var log in logs)
                 {
                     <tr>
-                        <td class="small">@log.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td class="ps-3 small">@log.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
                         <td class="small"><span class="badge bg-light text-dark border">@log.ChangeType</span></td>
                         <td class="text-center fw-bold @(log.QuantityChange >= 0 ? "text-success" : "text-danger")">
                             @(log.QuantityChange > 0 ? "+" + log.QuantityChange : log.QuantityChange.ToString())

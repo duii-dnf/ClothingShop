@@ -1,57 +1,142 @@
 ﻿@model ClothingShop.Models.Coupon
 @{
     ViewBag.Title = "Chỉnh sửa mã khuyến mãi";
+    bool isRunningMode = ViewBag.IsRunningMode == true;
 }
 
-<h3 class="fw-bold mb-4">Chỉnh sửa mã khuyến mãi</h3>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-0">Chỉnh sửa mã khuyến mãi: @Model.Code</h3>
+        @if (isRunningMode)
+        {
+            <small class="text-warning fw-semibold">
+                <i class="bi bi-lock-fill me-1"></i>Chương trình đang chạy (đã dùng @Model.UsedCount lượt): chỉ cho phép điều chỉnh Số lượng, Ngày kết thúc và Ghi chú.
+            </small>
+        }
+        else
+        {
+            <small class="text-success fw-semibold">
+                <i class="bi bi-unlock-fill me-1"></i>Chương trình chưa chạy (0 lượt dùng): mở toàn bộ thông tin để chỉnh sửa.
+            </small>
+        }
+    </div>
+    <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại danh sách</a>
+</div>
 
-<div class="card border-0 shadow-sm col-lg-7">
-    <div class="card-body">
-        @using (Html.BeginForm())
+<div class="card border-0 rounded-4 shadow-sm col-lg-8">
+    <div class="card-body p-4">
+        @using (Html.BeginForm("Edit", "Coupon", FormMethod.Post))
         {
             @Html.AntiForgeryToken()
             @Html.HiddenFor(m => m.CouponId)
             @Html.HiddenFor(m => m.UsedCount)
-            @Html.ValidationSummary(false, "", new { @class = "alert alert-danger py-2 small" })
+
+            if (!ViewData.ModelState.IsValid)
+            {
+                @Html.ValidationSummary(false, "", new { @class = "alert alert-danger py-2 small rounded-3" })
+            }
 
             <div class="row g-3">
                 <div class="col-md-6">
                     <label class="form-label fw-semibold">Mã khuyến mãi <span class="text-danger">*</span></label>
-                    @Html.TextBoxFor(m => m.Code, new { @class = "form-control text-uppercase", required = "required" })
-                    @Html.ValidationMessageFor(m => m.Code, "", new { @class = "text-danger small" })
+                    @if (isRunningMode)
+                    {
+                        @Html.HiddenFor(m => m.Code)
+                        <input type="text" class="form-control bg-light text-muted" value="@Model.Code" disabled />
+                    }
+                    else
+                    {
+                        @Html.TextBoxFor(m => m.Code, new { @class = "form-control text-uppercase", required = "required" })
+                    }
                 </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">Phần trăm giảm (%)</label>
-                    @Html.TextBoxFor(m => m.DiscountPercent, new { @class = "form-control", type = "number", min = "1", max = "100", required = "required" })
+
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Giảm (%) <span class="text-danger">*</span></label>
+                    @if (isRunningMode)
+                    {
+                        @Html.HiddenFor(m => m.DiscountPercent)
+                        <input type="number" class="form-control bg-light text-muted" value="@Model.DiscountPercent" disabled />
+                    }
+                    else
+                    {
+                        @Html.TextBoxFor(m => m.DiscountPercent, new { @class = "form-control", type = "number", min = "1", max = "100", required = "required" })
+                    }
                 </div>
+
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Giảm tối đa (VNĐ) <span class="text-danger">*</span></label>
+                    @if (isRunningMode)
+                    {
+                        @Html.HiddenFor(m => m.MaxDiscount)
+                        <input type="number" class="form-control bg-light text-muted" value="@(Model.MaxDiscount.HasValue ? ((long)Model.MaxDiscount.Value).ToString() : "")" disabled />
+                    }
+                    else
+                    {
+                        @Html.TextBoxFor(m => m.MaxDiscount, new { @class = "form-control", type = "number", min = "1000", step = "1000", required = "required" })
+                    }
+                </div>
+
                 <div class="col-md-6">
                     <label class="form-label fw-semibold">Đơn hàng tối thiểu (VNĐ)</label>
-                    @Html.TextBoxFor(m => m.MinOrder, new { @class = "form-control", type = "number", min = "0", step = "10000" })
+                    @if (isRunningMode)
+                    {
+                        @Html.HiddenFor(m => m.MinOrder)
+                        <input type="number" class="form-control bg-light text-muted" value="@((long)Model.MinOrder)" disabled />
+                    }
+                    else
+                    {
+                        @Html.TextBoxFor(m => m.MinOrder, new { @class = "form-control", type = "number", min = "0", step = "10000" })
+                    }
                 </div>
+
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold">Giới hạn lượt dùng</label>
-                    @Html.TextBoxFor(m => m.UsageLimit, new { @class = "form-control", type = "number", min = "1" })
+                    <label class="form-label fw-semibold">Giới hạn tổng lượt dùng <span class="text-danger">*</span></label>
+                    @Html.TextBoxFor(m => m.UsageLimit, new { @class = "form-control", type = "number", min = Math.Max(1, Model.UsedCount), required = "required" })
+                    <div class="form-text">Đã sử dụng: <strong>@Model.UsedCount</strong> lượt.</div>
                 </div>
+
                 <div class="col-md-6">
                     <label class="form-label fw-semibold">Ngày bắt đầu</label>
-                    <input type="date" name="StartDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" class="form-control" required />
+                    @if (isRunningMode)
+                    {
+                        <input type="hidden" name="StartDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" />
+                        <input type="date" value="@Model.StartDate.ToString("yyyy-MM-dd")" class="form-control bg-light text-muted" disabled />
+                    }
+                    else
+                    {
+                <input type="date" name="StartDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" required />
+                    }
                 </div>
+
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold">Ngày kết thúc</label>
-                    <input type="date" name="EndDate" value="@Model.EndDate.ToString("yyyy-MM-dd")" class="form-control" required />
+                    <label class="form-label fw-semibold">Ngày kết thúc <span class="text-danger">*</span></label>
+                    <input type="date" name="EndDate" value="@Model.EndDate.ToString("yyyy-MM-dd")" min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" required />
                     @Html.ValidationMessageFor(m => m.EndDate, "", new { @class = "text-danger small" })
                 </div>
+
                 <div class="col-12">
-                    <div class="form-check">
-                        @Html.CheckBoxFor(m => m.IsActive, new { @class = "form-check-input", id = "chkActive" })
-                        <label class="form-check-label" for="chkActive">Kích hoạt mã khuyến mãi</label>
-                    </div>
+                    <label class="form-label fw-semibold">Ghi chú / Mục tiêu chương trình</label>
+                    @Html.TextAreaFor(m => m.Note, new { @class = "form-control", rows = 2, maxlength = "300" })
                 </div>
+
+                @if (!isRunningMode)
+                {
+                    <div class="col-12">
+                        <div class="form-check">
+                            @Html.CheckBoxFor(m => m.IsActive, new { @class = "form-check-input", id = "chkActive" })
+                            <label class="form-check-label" for="chkActive">Kích hoạt mã khuyến mãi</label>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    @Html.HiddenFor(m => m.IsActive)
+                }
             </div>
 
             <div class="d-flex gap-2 mt-4">
-                <button type="submit" class="btn btn-dark">Cập nhật</button>
-                <a href="@Url.Action("Index")" class="btn btn-outline-secondary">Quay lại</a>
+                <button type="submit" class="btn btn-dark rounded-pill px-4 fw-semibold">Cập nhật</button>
+                <a href="@Url.Action("Index")" class="btn btn-outline-secondary rounded-pill px-4">Quay lại</a>
             </div>
         }
     </div>

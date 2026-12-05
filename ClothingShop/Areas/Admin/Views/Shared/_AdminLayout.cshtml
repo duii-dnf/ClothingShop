@@ -12,12 +12,31 @@
     <link href="~/Content/bootstrap.min.css" rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
     <link href="~/Content/Site.css" rel="stylesheet" />
+    <style>
+        .admin-sidebar-sticky {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            align-self: flex-start;
+        }
+
+            /* Làm gọn thanh cuộn nhỏ nếu màn hình thấp */
+            .admin-sidebar-sticky::-webkit-scrollbar {
+                width: 5px;
+            }
+
+            .admin-sidebar-sticky::-webkit-scrollbar-thumb {
+                background: rgba(255, 255, 255, 0.2);
+                border-radius: 4px;
+            }
+    </style>
 </head>
 <body class="bg-light">
     <div class="container-fluid">
         <div class="row min-vh-100">
             <!-- Sidebar (100% Thuần Bootstrap 5) -->
-            <aside class="col-md-3 col-lg-2 bg-dark text-white p-3 d-flex flex-column">
+            <aside class="col-md-3 col-lg-2 bg-dark text-white p-3 d-flex flex-column admin-sidebar-sticky">
                 <a href="@Url.Action("Index", currentUser != null && currentUser.IsAdmin ? "Dashboard" : "Order", new { area = "Admin" })"
                    class="text-white text-decoration-none pb-3 mb-3 border-bottom border-secondary border-opacity-25 d-flex align-items-center gap-2">
                     <svg width="34" height="34" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">

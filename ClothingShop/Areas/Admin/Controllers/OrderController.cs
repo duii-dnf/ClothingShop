@@ -35,6 +35,7 @@ namespace ClothingShop.Areas.Admin.Controllers
             {
                 string kw = keyword.Trim();
                 orders = orders.Where(o => o.ReceiverName.Contains(kw) || o.Phone.Contains(kw));
+                ViewBag.Keyword = kw;
             }
 
             int totalCount = orders.Count();
@@ -43,18 +44,21 @@ namespace ClothingShop.Areas.Admin.Controllers
             if (page > totalPages) page = totalPages;
 
             ViewBag.Status = status;
-            ViewBag.Keyword = keyword;
             ViewBag.CurrentPage = page;
             ViewBag.TotalPages = totalPages;
             ViewBag.TotalCount = totalCount;
+            ViewBag.PageSize = pageSize;
             ViewBag.CancelRequestCount = db.Orders.Count(o => o.Status == OrderStatus.Pending
                                                               && o.Note != null
                                                               && o.Note.Contains("[YÊU CẦU HỦY"));
 
-            return View(orders.OrderByDescending(o => o.OrderDate)
+            var pagedOrders = orders
+                .OrderByDescending(o => o.OrderDate)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .ToList());
+                .ToList();
+
+            return View(pagedOrders);
         }
 
         // GET: Admin/Order/Details/5

@@ -136,7 +136,11 @@ namespace ClothingShop.Controllers
                 else
                 {
                     validCoupon = coupon;
-                    discountAmount = Math.Round(subtotal * (coupon.DiscountPercent / 100m), 0);
+                    decimal discount = Math.Round(subtotal * coupon.DiscountPercent / 100m, 0);
+                    if (coupon.MaxDiscount.HasValue && coupon.MaxDiscount.Value > 0 && discount > coupon.MaxDiscount.Value)
+                    {
+                        discount = coupon.MaxDiscount.Value;
+                    }
                 }
             }
 

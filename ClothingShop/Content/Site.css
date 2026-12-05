@@ -125,3 +125,46 @@ h1, h2, h3, h4, h5, h6 {
     background-color: rgba(255, 255, 255, 0.14);
     color: #ffffff;
 }
+
+.product-img-wrap {
+    aspect-ratio: 3 / 4;
+    width: 100%;
+    background-color: #f8f9fa;
+}
+
+.product-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+}
+
+.hero-marquee {
+    overflow: hidden;
+    white-space: nowrap;
+    position: relative;
+}
+
+.hero-marquee-track {
+    display: inline-flex;
+    align-items: center;
+    gap: 3rem;
+    width: max-content;
+    will-change: transform;
+    animation: heroMarqueeRTL 20s linear infinite;
+}
+
+.hero-marquee:hover .hero-marquee-track {
+    animation-play-state: paused;
+}
+
+@keyframes heroMarqueeRTL {
+    0% {
+        transform: translateX(100vw);
+    }
+
+    100% {
+        transform: translateX(-100%);
+    }
+}

@@ -224,19 +224,20 @@ namespace ClothingShop.Areas.Admin.Controllers
             }
         }
 
-        // POST: Admin/ImportReceipt/Approve/5 (Chỉ Admin duyệt & cộng tồn kho)
+        // POST: Admin/ImportReceipt/Approve/5 (Chỉ Admin kiểm hàng, xác nhận SL nhập & SL trả NCC)
         [HttpPost]
         [ValidateAntiForgeryToken]
         [AdminAuthorize(Roles = AppRoles.Admin)]
-        public ActionResult Approve(int id)
+        public ActionResult Approve(int id, int[] detailIds, int[] acceptedQuantities, int[] returnedQuantities)
         {
             var admin = SessionHelper.GetCurrentUser(Session);
+
             using (var tx = db.Database.BeginTransaction())
             {
                 try
                 {
                     var receipt = db.ImportReceipts
-                        .Include(r => r.ImportReceiptDetails)
+                        .Include("ImportReceiptDetails.ProductVariant")
                         .FirstOrDefault(r => r.ReceiptId == id);
 
                     if (receipt == null) return HttpNotFound();
@@ -247,58 +248,140 @@ namespace ClothingShop.Areas.Admin.Controllers
                         return RedirectToAction("Details", new { id });
                     }
 
+                    if (detailIds == null || acceptedQuantities == null || returnedQuantities == null
+                        || detailIds.Length != receipt.ImportReceiptDetails.Count
+                        || acceptedQuantities.Length != detailIds.Length
+                        || returnedQuantities.Length != detailIds.Length)
+                    {
+                        TempData["Error"] = "Dữ liệu kiểm đếm số lượng nhập / trả không hợp lệ. Vui lòng thử lại.";
+                        return RedirectToAction("Details", new { id });
+                    }
+
+                    // Ánh xạ theo từng dòng chi tiết để tránh lệch thứ tự
+                    var inputMap = new Dictionary<int, Tuple<int, int>>();
+                    for (int i = 0; i < detailIds.Length; i++)
+                    {
+                        inputMap[detailIds[i]] = Tuple.Create(acceptedQuantities[i], returnedQuantities[i]);
+                    }
+
+                    int totalOrdered = 0;
+                    int totalAccepted = 0;
+                    int totalReturned = 0;
+                    var returnNotes = new List<string>();
                     var affectedProductIds = new HashSet<int>();
 
+                    // 1. Kiểm tra chặt 3 ràng buộc cho tất cả các dòng trước khi ghi DB
                     foreach (var d in receipt.ImportReceiptDetails)
                     {
-                        if (d.VariantId.HasValue)
+                        Tuple<int, int> counts;
+                        if (!inputMap.TryGetValue(d.DetailId, out counts))
                         {
-                            var variant = db.ProductVariants.Find(d.VariantId.Value);
-                            if (variant != null)
-                            {
-                                variant.Stock += d.Quantity;
-                                db.InventoryLogs.Add(new InventoryLog
-                                {
-                                    ProductId = d.ProductId,
-                                    VariantId = variant.VariantId,
-                                    ChangeType = "ImportApproved",
-                                    QuantityChange = d.Quantity,
-                                    StockAfter = variant.Stock,
-                                    ReferenceType = "ImportReceipt",
-                                    ReferenceId = receipt.ReceiptId,
-                                    Note = $"Duyệt phiếu nhập {receipt.ReceiptCode} (NCC: {receipt.SupplierName})",
-                                    CreatedAt = DateTime.Now,
-                                    CreatedBy = admin != null ? admin.Email : "Admin"
-                                });
-                            }
-                            affectedProductIds.Add(d.ProductId);
+                            TempData["Error"] = "Thiếu dữ liệu kiểm hàng cho một số dòng sản phẩm.";
+                            return RedirectToAction("Details", new { id });
                         }
-                        else
+
+                        int orderedQty = d.Quantity;
+                        int acceptQty = counts.Item1;
+                        int returnQty = counts.Item2;
+
+                        if (acceptQty < 0 || acceptQty > orderedQty)
                         {
-                            var prod = db.Products.Find(d.ProductId);
-                            if (prod != null)
+                            TempData["Error"] = $"Số lượng nhập phải từ 0 đến {orderedQty}.";
+                            return RedirectToAction("Details", new { id });
+                        }
+
+                        if (returnQty < 0 || returnQty > orderedQty)
+                        {
+                            TempData["Error"] = $"Số lượng trả NCC phải từ 0 đến {orderedQty}.";
+                            return RedirectToAction("Details", new { id });
+                        }
+
+                        if (acceptQty + returnQty != orderedQty)
+                        {
+                            TempData["Error"] = $"Tổng SL nhập ({acceptQty}) + SL trả ({returnQty}) bắt buộc phải bằng SL trên phiếu ({orderedQty}).";
+                            return RedirectToAction("Details", new { id });
+                        }
+
+                        totalOrdered += orderedQty;
+                        totalAccepted += acceptQty;
+                        totalReturned += returnQty;
+                    }
+
+                    // Nếu trả lại 100% hàng thì yêu cầu dùng chức năng Từ chối phiếu
+                    if (totalAccepted <= 0)
+                    {
+                        TempData["Error"] = "Tổng số lượng nhập kho bằng 0. Nếu trả lại toàn bộ hàng cho NCC, vui lòng dùng nút 'Từ chối phiếu'.";
+                        return RedirectToAction("Details", new { id });
+                    }
+
+                    // 2. Tiến hành cộng kho theo SL thực nhập & ghi thẻ kho
+                    foreach (var d in receipt.ImportReceiptDetails)
+                    {
+                        int orderedQty = d.Quantity;
+                        int acceptQty = inputMap[d.DetailId].Item1;
+                        int returnQty = inputMap[d.DetailId].Item2;
+
+                        if (returnQty > 0)
+                        {
+                            string sku = d.ProductVariant != null ? d.ProductVariant.SKU : ("SP#" + d.ProductId);
+                            returnNotes.Add($"{sku}: nhập {acceptQty}/trả {returnQty}");
+                        }
+
+                        // Cập nhật số lượng & thành tiền thực nhập của dòng chi tiết
+                        d.Quantity = acceptQty;
+                        d.LineTotal = acceptQty * d.UnitCost;
+
+                        if (acceptQty > 0)
+                        {
+                            if (d.VariantId.HasValue)
                             {
-                                prod.Stock += d.Quantity;
-                                db.InventoryLogs.Add(new InventoryLog
+                                var variant = db.ProductVariants.Find(d.VariantId.Value);
+                                if (variant != null)
                                 {
-                                    ProductId = d.ProductId,
-                                    VariantId = null,
-                                    ChangeType = "ImportApproved",
-                                    QuantityChange = d.Quantity,
-                                    StockAfter = prod.Stock,
-                                    ReferenceType = "ImportReceipt",
-                                    ReferenceId = receipt.ReceiptId,
-                                    Note = $"Duyệt phiếu nhập {receipt.ReceiptCode} (NCC: {receipt.SupplierName})",
-                                    CreatedAt = DateTime.Now,
-                                    CreatedBy = admin != null ? admin.Email : "Admin"
-                                });
+                                    variant.Stock += acceptQty;
+                                    db.InventoryLogs.Add(new InventoryLog
+                                    {
+                                        ProductId = d.ProductId,
+                                        VariantId = variant.VariantId,
+                                        ChangeType = "ImportApproved",
+                                        QuantityChange = acceptQty,
+                                        StockAfter = variant.Stock,
+                                        ReferenceType = "ImportReceipt",
+                                        ReferenceId = receipt.ReceiptId,
+                                        Note = $"Duyệt phiếu {receipt.ReceiptCode} (Đề nghị: {orderedQty}, Nhập: {acceptQty}, Trả NCC: {returnQty})",
+                                        CreatedAt = DateTime.Now,
+                                        CreatedBy = admin != null ? admin.Email : "Admin"
+                                    });
+                                }
+                                affectedProductIds.Add(d.ProductId);
+                            }
+                            else
+                            {
+                                var prod = db.Products.Find(d.ProductId);
+                                if (prod != null)
+                                {
+                                    prod.Stock += acceptQty;
+                                    db.InventoryLogs.Add(new InventoryLog
+                                    {
+                                        ProductId = d.ProductId,
+                                        VariantId = null,
+                                        ChangeType = "ImportApproved",
+                                        QuantityChange = acceptQty,
+                                        StockAfter = prod.Stock,
+                                        ReferenceType = "ImportReceipt",
+                                        ReferenceId = receipt.ReceiptId,
+                                        Note = $"Duyệt phiếu {receipt.ReceiptCode} (Đề nghị: {orderedQty}, Nhập: {acceptQty}, Trả NCC: {returnQty})",
+                                        CreatedAt = DateTime.Now,
+                                        CreatedBy = admin != null ? admin.Email : "Admin"
+                                    });
+                                }
                             }
                         }
                     }
 
                     db.SaveChanges();
 
-                    // Đồng bộ lại tổng tồn kho của các sản phẩm bị ảnh hưởng theo biến thể đang hoạt động
+                    // 3. Đồng bộ lại tổng tồn kho của các sản phẩm bị ảnh hưởng
                     foreach (var pid in affectedProductIds)
                     {
                         var prod = db.Products.Find(pid);
@@ -310,15 +393,25 @@ namespace ClothingShop.Areas.Admin.Controllers
                         }
                     }
 
+                    // 4. Cập nhật tổng tiền thực nhập & lưu ghi chú kiểm hàng
+                    receipt.TotalAmount = receipt.ImportReceiptDetails.Sum(x => x.LineTotal);
                     receipt.Status = ImportReceiptStatus.Approved;
                     receipt.ApprovedByUserId = admin != null ? (int?)admin.UserId : null;
                     receipt.ApprovedAt = DateTime.Now;
                     receipt.RejectReason = null;
 
+                    string auditSummary = $"[KIỂM HÀNG: Đề nghị {totalOrdered} | Nhập kho: {totalAccepted} | Trả NCC: {totalReturned}"
+                        + (returnNotes.Any() ? " (" + string.Join("; ", returnNotes) + ")" : "")
+                        + "]";
+                    string combinedNote = string.IsNullOrWhiteSpace(receipt.Note)
+                        ? auditSummary
+                        : receipt.Note.Trim() + " | " + auditSummary;
+                    receipt.Note = combinedNote.Length > 500 ? combinedNote.Substring(0, 500) : combinedNote;
+
                     db.SaveChanges();
                     tx.Commit();
 
-                    TempData["Success"] = $"Đã duyệt phiếu nhập {receipt.ReceiptCode}, cộng tồn kho và ghi lịch sử kho thành công!";
+                    TempData["Success"] = $"Đã duyệt phiếu {receipt.ReceiptCode}: nhập kho {totalAccepted} SP, trả NCC {totalReturned} SP.";
                 }
                 catch (Exception ex)
                 {

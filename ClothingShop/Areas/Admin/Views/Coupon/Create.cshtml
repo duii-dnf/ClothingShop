@@ -1,56 +1,133 @@
 ﻿@model ClothingShop.Models.Coupon
 @{
     ViewBag.Title = "Thêm mã khuyến mãi";
+    string duplicatedFrom = ViewBag.DuplicatedFrom as string;
 }
 
-<h3 class="fw-bold mb-4">Thêm mã khuyến mãi</h3>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-0">@(string.IsNullOrEmpty(duplicatedFrom) ? "Tạo mã khuyến mãi mới" : "Nhân bản từ mã " + duplicatedFrom)</h3>
+        <small class="text-muted">Nguyên tắc chốt chặn: Giảm theo % bắt buộc cài mức trần giảm tối đa để tránh lỗ đơn lớn.</small>
+    </div>
+    <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại danh sách</a>
+</div>
 
-<div class="card border-0 shadow-sm col-lg-7">
-    <div class="card-body">
-        @using (Html.BeginForm())
+<!-- 4 Mẫu chiến dịch gợi ý nhanh theo mục tiêu -->
+<div class="card border-0 rounded-4 shadow-sm mb-4">
+    <div class="card-body py-3 px-4">
+        <div class="small fw-bold text-uppercase text-muted mb-2">
+            <i class="bi bi-lightning-charge-fill text-warning me-1"></i>Điền nhanh theo mục tiêu chiến dịch:
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-dark btn-sm rounded-pill btn-preset"
+                    data-code="WELCOME15" data-percent="15" data-max="50000" data-min="150000" data-limit="100"
+                    data-note="Kéo khách mới: Giảm 15% (tối đa 50K), đơn từ 150K, áp dụng đơn đầu tiên.">
+                1. Kéo khách mới (15% - tối đa 50K)
+            </button>
+            <button type="button" class="btn btn-outline-dark btn-sm rounded-pill btn-preset"
+                    data-code="UPSELL10" data-percent="10" data-max="150000" data-min="500000" data-limit="100"
+                    data-note="Tăng giá trị đơn: Giảm 10% (tối đa 150K), đơn tối thiểu 500K (cao hơn 20-30% đơn TB).">
+                2. Tăng giá trị đơn (10% - tối đa 150K)
+            </button>
+            <button type="button" class="btn btn-outline-dark btn-sm rounded-pill btn-preset"
+                    data-code="CLEAR25" data-percent="25" data-max="200000" data-min="200000" data-limit="300"
+                    data-note="Xả hàng tồn kho: Giảm sâu 25% (tối đa 200K) cho các SKU tồn lâu.">
+                3. Xả hàng tồn kho (25% - tối đa 200K)
+            </button>
+            <button type="button" class="btn btn-outline-dark btn-sm rounded-pill btn-preset"
+                    data-code="HAPPYHOUR" data-percent="10" data-max="20000" data-min="100000" data-limit="50"
+                    data-note="Kích cầu giờ thấp điểm (14h-16h): Giảm tối đa 20K, giới hạn 50 mã/ngày.">
+                4. Giờ thấp điểm (tối đa 20K - 50 mã)
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 rounded-4 shadow-sm col-lg-8">
+    <div class="card-body p-4">
+        @using (Html.BeginForm("Create", "Coupon", FormMethod.Post))
         {
             @Html.AntiForgeryToken()
-            @Html.ValidationSummary(false, "", new { @class = "alert alert-danger py-2 small" })
+            if (!ViewData.ModelState.IsValid)
+            {
+                @Html.ValidationSummary(false, "", new { @class = "alert alert-danger py-2 small rounded-3" })
+            }
 
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">Mã khuyến mãi <span class="text-danger">*</span></label>
-                    @Html.TextBoxFor(m => m.Code, new { @class = "form-control text-uppercase", placeholder = "VD: SALE20", required = "required" })
-                    @Html.ValidationMessageFor(m => m.Code, "", new { @class = "text-danger small" })
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">Phần trăm giảm (%)</label>
-                    @Html.TextBoxFor(m => m.DiscountPercent, new { @class = "form-control", type = "number", min = "1", max = "100", required = "required" })
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">Đơn hàng tối thiểu (VNĐ)</label>
-                    @Html.TextBoxFor(m => m.MinOrder, new { @class = "form-control", type = "number", min = "0", step = "10000" })
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">Giới hạn lượt dùng</label>
-                    @Html.TextBoxFor(m => m.UsageLimit, new { @class = "form-control", type = "number", min = "1" })
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">Ngày bắt đầu</label>
-                    <input type="date" name="StartDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" class="form-control" required />
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">Ngày kết thúc</label>
-                    <input type="date" name="EndDate" value="@Model.EndDate.ToString("yyyy-MM-dd")" class="form-control" required />
-                    @Html.ValidationMessageFor(m => m.EndDate, "", new { @class = "text-danger small" })
-                </div>
-                <div class="col-12">
-                    <div class="form-check">
-                        @Html.CheckBoxFor(m => m.IsActive, new { @class = "form-check-input", id = "chkActive" })
-                        <label class="form-check-label" for="chkActive">Kích hoạt mã khuyến mãi</label>
-                    </div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Mã khuyến mãi <span class="text-danger">*</span></label>
+                @Html.TextBoxFor(m => m.Code, new { @class = "form-control text-uppercase", id = "inpCode", placeholder = "VD: SALE20", required = "required" })
+                @Html.ValidationMessageFor(m => m.Code, "", new { @class = "text-danger small" })
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Giảm (%) <span class="text-danger">*</span></label>
+                @Html.TextBoxFor(m => m.DiscountPercent, new { @class = "form-control", id = "inpPercent", type = "number", min = "1", max = "100", required = "required" })
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Giảm tối đa (VNĐ) <span class="text-danger">*</span></label>
+                @Html.TextBoxFor(m => m.MaxDiscount, new { @class = "form-control", id = "inpMaxDiscount", type = "number", min = "1000", step = "1000", required = "required", placeholder = "VD: 50000" })
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Đơn hàng tối thiểu (VNĐ)</label>
+                @Html.TextBoxFor(m => m.MinOrder, new { @class = "form-control", id = "inpMinOrder", type = "number", min = "0", step = "10000" })
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Giới hạn tổng lượt dùng <span class="text-danger">*</span></label>
+                @Html.TextBoxFor(m => m.UsageLimit, new { @class = "form-control", id = "inpUsageLimit", type = "number", min = "1", required = "required" })
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Ngày bắt đầu <span class="text-danger">*</span></label>
+                <input type="date" name="StartDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" required />
+                @Html.ValidationMessageFor(m => m.StartDate, "", new { @class = "text-danger small" })
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Ngày kết thúc <span class="text-danger">*</span></label>
+                <input type="date" name="EndDate" value="@Model.EndDate.ToString("yyyy-MM-dd")" min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" required />
+                @Html.ValidationMessageFor(m => m.EndDate, "", new { @class = "text-danger small" })
+            </div>
+            <div class="col-12">
+                <label class="form-label fw-semibold">Ghi chú / Mục tiêu &amp; điều kiện chương trình</label>
+                @Html.TextAreaFor(m => m.Note, new { @class = "form-control", id = "inpNote", rows = 2, maxlength = "300", placeholder = "VD: Áp dụng đơn đầu tiên, khung giờ 14h-16h..." })
+            </div>
+            <div class="col-12">
+                <div class="form-check">
+                    @Html.CheckBoxFor(m => m.IsActive, new { @class = "form-check-input", id = "chkActive" })
+                    <label class="form-check-label" for="chkActive">Kích hoạt mã khuyến mãi</label>
                 </div>
             </div>
+        </div>
 
             <div class="d-flex gap-2 mt-4">
-                <button type="submit" class="btn btn-dark">Lưu lại</button>
-                <a href="@Url.Action("Index")" class="btn btn-outline-secondary">Quay lại</a>
+                <button type="submit" class="btn btn-dark rounded-pill px-4 fw-semibold">Lưu mã khuyến mãi</button>
+                <a href="@Url.Action("Index")" class="btn btn-outline-secondary rounded-pill px-4">Quay lại</a>
             </div>
         }
     </div>
 </div>
+
+@section scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var presets = document.querySelectorAll('.btn-preset');
+            var inpCode = document.getElementById('inpCode');
+            var inpPercent = document.getElementById('inpPercent');
+            var inpMax = document.getElementById('inpMaxDiscount');
+            var inpMin = document.getElementById('inpMinOrder');
+            var inpLimit = document.getElementById('inpUsageLimit');
+            var inpNote = document.getElementById('inpNote');
+
+            for (var i = 0; i < presets.length; i++) {
+                (function (btn) {
+                    btn.addEventListener('click', function () {
+                        if (inpCode instanceof HTMLInputElement) inpCode.value = btn.getAttribute('data-code') || '';
+                        if (inpPercent instanceof HTMLInputElement) inpPercent.value = btn.getAttribute('data-percent') || '10';
+                        if (inpMax instanceof HTMLInputElement) inpMax.value = btn.getAttribute('data-max') || '50000';
+                        if (inpMin instanceof HTMLInputElement) inpMin.value = btn.getAttribute('data-min') || '0';
+                        if (inpLimit instanceof HTMLInputElement) inpLimit.value = btn.getAttribute('data-limit') || '100';
+                        if (inpNote instanceof HTMLTextAreaElement) inpNote.value = btn.getAttribute('data-note') || '';
+                    });
+                })(presets[i]);
+            }
+        });
+    </script>
+}

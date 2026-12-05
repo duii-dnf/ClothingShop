@@ -8,6 +8,7 @@
     DateTime toDate = ViewBag.ToDate != null ? (DateTime)ViewBag.ToDate : DateTime.Today;
     int? categoryId = ViewBag.CategoryId as int?;
     string stockStatus = ViewBag.StockStatus as string ?? "";
+    string keyword = ViewBag.Keyword as string;
     var categories = ViewBag.Categories as List<Category> ?? new List<Category>();
 
     int totalOpening = ViewBag.TotalOpening != null ? (int)ViewBag.TotalOpening : 0;
@@ -18,6 +19,13 @@
     decimal totalClosingValue = ViewBag.TotalClosingValue != null ? (decimal)ViewBag.TotalClosingValue : 0m;
     int outCount = ViewBag.OutOfStockCount != null ? (int)ViewBag.OutOfStockCount : 0;
     int lowCount = ViewBag.LowStockCount != null ? (int)ViewBag.LowStockCount : 0;
+
+    int currentPage = ViewBag.CurrentPage != null ? (int)ViewBag.CurrentPage : 1;
+    int totalPages = ViewBag.TotalPages != null ? (int)ViewBag.TotalPages : 1;
+    int totalCount = ViewBag.TotalCount != null ? (int)ViewBag.TotalCount : 0;
+    int pageSize = ViewBag.PageSize != null ? (int)ViewBag.PageSize : 10;
+    int fromItem = totalCount == 0 ? 0 : ((currentPage - 1) * pageSize) + 1;
+    int toItem = Math.Min(currentPage * pageSize, totalCount);
 
     var rows = Model != null ? Model.ToList() : new List<ClothingShop.ViewModels.InventoryReportItemVM>();
 }
@@ -57,7 +65,7 @@
             </select>
         </div>
         <div class="col-md-3 d-flex gap-2">
-            <input type="text" name="keyword" value="@ViewBag.Keyword" class="form-control form-control-sm rounded-pill" placeholder="Tìm tên SP..." />
+            <input type="text" name="keyword" value="@keyword" class="form-control form-control-sm rounded-pill" placeholder="Tìm tên sản phẩm..." />
             <button type="submit" class="btn btn-dark btn-sm rounded-pill px-3 fw-semibold text-nowrap">Thống kê</button>
             <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Reset</a>
         </div>
@@ -70,7 +78,7 @@
         <div class="card border-0 rounded-4 shadow-sm bg-white h-100">
             <div class="card-body p-4">
                 <div class="small text-muted">Tồn đầu kỳ (@fromDate.ToString("dd/MM/yyyy"))</div>
-                <div class="fs-3 fw-bold text-dark mt-1">@totalOpening <small class="fs-6 fw-normal text-muted">SP</small></div>
+                <div class="fs-3 fw-bold text-dark mt-1">@totalOpening <small class="fs-6 fw-normal text-muted">sản phẩm</small></div>
                 <div class="small text-muted mt-1">Số lượng tồn tính đến 00:00 đầu kỳ</div>
             </div>
         </div>
@@ -80,7 +88,7 @@
         <div class="card border-0 rounded-4 shadow-sm bg-white h-100">
             <div class="card-body p-4">
                 <div class="small text-muted">Tồn giữa kỳ (@midDate.ToString("dd/MM/yyyy"))</div>
-                <div class="fs-3 fw-bold text-primary mt-1">@totalMid <small class="fs-6 fw-normal text-muted">SP</small></div>
+                <div class="fs-3 fw-bold text-primary mt-1">@totalMid <small class="fs-6 fw-normal text-muted">sản phẩm</small></div>
                 <div class="small text-muted mt-1">Mốc giữa khoảng @fromDate.ToString("dd/MM") &ndash; @toDate.ToString("dd/MM")</div>
             </div>
         </div>
@@ -104,7 +112,7 @@
         <div class="card border-0 rounded-4 shadow-sm bg-dark text-white h-100">
             <div class="card-body p-4">
                 <div class="small text-white-50">Tồn cuối kỳ (@toDate.ToString("dd/MM/yyyy"))</div>
-                <div class="fs-3 fw-bold text-warning mt-1">@totalClosing <small class="fs-6 fw-normal text-white-50">SP</small></div>
+                <div class="fs-3 fw-bold text-warning mt-1">@totalClosing <small class="fs-6 fw-normal text-white-50">sản phẩm</small></div>
                 <div class="small text-info mt-1">
                     Giá trị: <strong>@PriceFormatter.Vnd(totalClosingValue)</strong> &bull; Hết: @outCount | Sắp hết: @lowCount
                 </div>
@@ -130,7 +138,10 @@
 <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
     <div class="card-header bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <span class="fw-bold"><i class="bi bi-clipboard-data-fill text-danger me-2"></i>Bảng chi tiết tồn kho theo sản phẩm (@rows.Count sản phẩm)</span>
+            <span class="fw-bold">
+                <i class="bi bi-clipboard-data-fill text-danger me-2"></i>Bảng chi tiết tồn kho theo sản phẩm
+                (Hiển thị @fromItem&ndash;@toItem / tổng @totalCount sản phẩm)
+            </span>
             <div class="small text-muted mt-1">Công thức đối chiếu: <strong>Tồn cuối kỳ = Tồn đầu kỳ + Nhập trong kỳ &minus; Xuất trong kỳ</strong></div>
         </div>
         <a href="@Url.Action("Index", "Product")" class="btn btn-outline-dark btn-sm rounded-pill px-3">Quản lý sản phẩm &amp; Biến thể</a>
@@ -139,7 +150,7 @@
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light small text-uppercase">
                 <tr>
-                    <th class="ps-4">Mã SP</th>
+                    <th class="ps-4">Mã sản phẩm</th>
                     <th>Tên sản phẩm &amp; Danh mục</th>
                     <th class="text-center">Tồn đầu<br /><small class="text-muted fw-normal">(@fromDate.ToString("dd/MM"))</small></th>
                     <th class="text-center text-success">Nhập (+)</th>
@@ -187,11 +198,11 @@
                     }
                 }
             </tbody>
-            @if (rows.Any())
+            @if (totalCount > 0)
             {
                 <tfoot class="table-dark text-white fw-bold">
                     <tr>
-                        <td colspan="2" class="ps-4 text-end">TỔNG CỘNG TOÀN KHO (@rows.Count SP):</td>
+                        <td colspan="2" class="ps-4 text-end">TỔNG CỘNG TOÀN KHO (@totalCount sản phẩm):</td>
                         <td class="text-center">@totalOpening</td>
                         <td class="text-center text-success">+@totalImport</td>
                         <td class="text-center text-danger">-@totalExport</td>
@@ -204,6 +215,37 @@
             }
         </table>
     </div>
+
+    @if (totalPages > 1)
+    {
+        <div class="card-footer bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="small text-muted">Trang @currentPage / @totalPages</div>
+            <nav aria-label="Phân trang thống kê tồn kho">
+                <ul class="pagination pagination-sm mb-0 gap-1">
+                    <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                        <a class="page-link rounded-pill px-3 text-dark"
+                           href="@Url.Action("Index", new { fromDate = fromDate.ToString("yyyy-MM-dd"), toDate = toDate.ToString("yyyy-MM-dd"), categoryId = categoryId, keyword = keyword, stockStatus = stockStatus, page = currentPage - 1 })">
+                            <i class="bi bi-chevron-left"></i> Trước
+                        </a>
+                    </li>
+                    @for (int i = 1; i <= totalPages; i++)
+                    {
+                        bool isCur = (i == currentPage);
+                        <li class="page-item @(isCur ? "active" : "")">
+                            <a class="page-link rounded-pill px-3 @(isCur ? "bg-dark border-dark text-white" : "text-dark")"
+                               href="@Url.Action("Index", new { fromDate = fromDate.ToString("yyyy-MM-dd"), toDate = toDate.ToString("yyyy-MM-dd"), categoryId = categoryId, keyword = keyword, stockStatus = stockStatus, page = i })">@i</a>
+                        </li>
+                    }
+                    <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                        <a class="page-link rounded-pill px-3 text-dark"
+                           href="@Url.Action("Index", new { fromDate = fromDate.ToString("yyyy-MM-dd"), toDate = toDate.ToString("yyyy-MM-dd"), categoryId = categoryId, keyword = keyword, stockStatus = stockStatus, page = currentPage + 1 })">
+                            Sau <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
 </div>
 
 @section scripts {

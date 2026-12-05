@@ -10,7 +10,10 @@
         @using (Html.BeginForm("Create", "Product", FormMethod.Post, new { enctype = "multipart/form-data" }))
         {
             @Html.AntiForgeryToken()
-            @Html.ValidationSummary(false, "", new { @class = "alert alert-danger py-2 small" })
+            @if (!ViewData.ModelState.IsValid)
+            {
+                @Html.ValidationSummary(false, "", new { @class = "alert alert-danger py-2 small" })
+            }
 
             <div class="row g-3">
                 <div class="col-md-8">
@@ -35,8 +38,9 @@
                 </div>
 
                 <div class="col-md-4">
-                    <label class="form-label fw-semibold">Số lượng tồn kho</label>
-                    @Html.TextBoxFor(m => m.Stock, new { @class = "form-control", type = "number", min = "0" })
+                    <label class="form-label fw-semibold">Tồn kho khởi tạo</label>
+                    <input type="text" class="form-control bg-light text-muted" value="0 (Nhập qua Phiếu nhập kho)" readonly />
+                    @Html.HiddenFor(m => m.Stock, new { Value = 0 })
                 </div>
 
                 <!-- Radio: Giới tính -->

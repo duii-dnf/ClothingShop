@@ -8,16 +8,16 @@
     bool isPending = Model.Status == ImportReceiptStatus.Pending;
     bool isApproved = Model.Status == ImportReceiptStatus.Approved;
     bool isRejected = Model.Status == ImportReceiptStatus.Rejected;
-    decimal remaining = Math.Max(0m, Model.TotalAmount - Model.PaidAmount);
 
     string stBadge = isApproved ? "bg-success" : isRejected ? "bg-danger" : "bg-warning text-dark";
+    int totalReceiptQty = Model.ImportReceiptDetails != null ? Model.ImportReceiptDetails.Sum(x => x.Quantity) : 0;
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
         <h3 class="fw-bold mb-1">Phiếu nhập kho @Model.ReceiptCode</h3>
         <span class="badge @stBadge rounded-pill px-3">
-            @(isApproved ? "Đã duyệt nhập kho" : isRejected ? "Đã từ chối" : "Chờ duyệt nhập kho")
+            @(isApproved ? "Đã duyệt nhập kho" : isRejected ? "Đã từ chối" : "Chờ Admin kiểm hàng & duyệt")
         </span>
     </div>
     <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại danh sách</a>
@@ -31,48 +31,146 @@
 }
 
 <div class="row g-4">
+    <!-- CỘT TRÁI: Danh sách hàng & Form kiểm đếm duyệt kho -->
     <div class="col-lg-8">
-        <div class="card border-0 rounded-4 shadow-sm overflow-hidden mb-4">
-            <div class="card-header bg-white fw-bold py-3">Danh sách hàng nhập</div>
-            <div class="table-responsive">
-                <table class="table align-middle mb-0">
-                    <thead class="table-light small text-uppercase">
-                        <tr>
-                            <th class="ps-4">Sản phẩm</th>
-                            <th>Biến thể (SKU / Size / Màu)</th>
-                            <th class="text-center">SL nhập</th>
-                            <th class="text-end">Đơn giá nhập</th>
-                            <th class="text-end pe-4">Thành tiền</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var d in Model.ImportReceiptDetails)
-                        {
-                            string sz = d.ProductVariant != null && d.ProductVariant.ProductSize != null ? d.ProductVariant.ProductSize.Name : "Freesize";
-                            string cl = d.ProductVariant != null && d.ProductVariant.ProductColor != null ? d.ProductVariant.ProductColor.Name : "Mặc định";
-                            string sku = d.ProductVariant != null ? d.ProductVariant.SKU : "-";
+        @if (isPending && isAdmin)
+        {
+            using (Html.BeginForm("Approve", "ImportReceipt", new { id = Model.ReceiptId }, FormMethod.Post, new { id = "approveImportForm" }))
+            {
+                @Html.AntiForgeryToken()
+
+                <div class="card border-0 rounded-4 shadow-sm overflow-hidden mb-4">
+                    <div class="card-header bg-dark text-white fw-bold py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <span><i class="bi bi-clipboard-check me-2"></i>Kiểm đếm hàng nhập &amp; Duyệt kho (Admin)</span>
+                        <span class="badge bg-warning text-dark rounded-pill">SL nhập + SL trả = SL phiếu</span>
+                    </div>
+
+                    <div class="px-4 py-2 bg-light border-bottom small text-muted">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Nhập số lượng hàng đạt nhập kho và số lượng hàng lỗi trả NCC. Tổng 2 cột bắt buộc bằng số lượng nhân viên lập phiếu.
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead class="table-light small text-uppercase">
+                                <tr>
+                                    <th class="ps-3">Sản phẩm / Biến thể</th>
+                                    <th class="text-center">SL phiếu</th>
+                                    <th class="text-center" style="width: 120px;">SL nhập kho</th>
+                                    <th class="text-center" style="width: 120px;">SL trả NCC</th>
+                                    <th class="text-end">Đơn giá</th>
+                                    <th class="text-end pe-3">Thành tiền nhập</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var d in Model.ImportReceiptDetails)
+                                {
+                                    string sz = d.ProductVariant != null && d.ProductVariant.ProductSize != null ? d.ProductVariant.ProductSize.Name : "Freesize";
+                                    string cl = d.ProductVariant != null && d.ProductVariant.ProductColor != null ? d.ProductVariant.ProductColor.Name : "Mặc định";
+                                    string sku = d.ProductVariant != null ? d.ProductVariant.SKU : "-";
+
+                                    <tr class="approve-detail-row"
+                                        data-ordered="@d.Quantity"
+                                        data-unit-cost="@((long)d.UnitCost)">
+                                        <td class="ps-3">
+                                            <div class="fw-semibold">@(d.Product != null ? d.Product.Name : "SP #" + d.ProductId)</div>
+                                            <small class="text-muted">@sku &bull; @sz / @cl</small>
+                                            <input type="hidden" name="detailIds" value="@d.DetailId" />
+                                        </td>
+                                        <td class="text-center fw-bold">@d.Quantity</td>
+                                        <td>
+                                            <input type="number"
+                                                   name="acceptedQuantities"
+                                                   value="@d.Quantity"
+                                                   min="0"
+                                                   max="@d.Quantity"
+                                                   class="form-control form-control-sm text-center fw-bold text-success input-accept-qty"
+                                                   required />
+                                        </td>
+                                        <td>
+                                            <input type="number"
+                                                   name="returnedQuantities"
+                                                   value="0"
+                                                   min="0"
+                                                   max="@d.Quantity"
+                                                   class="form-control form-control-sm text-center fw-bold text-danger input-return-qty"
+                                                   required />
+                                        </td>
+                                        <td class="text-end small">@PriceFormatter.Vnd(d.UnitCost)</td>
+                                        <td class="text-end pe-3 fw-semibold text-danger cell-accept-total">@PriceFormatter.Vnd(d.LineTotal)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot class="table-light">
+                                <tr class="small fw-semibold">
+                                    <td class="ps-3">Tổng kiểm đếm:</td>
+                                    <td class="text-center">@totalReceiptQty</td>
+                                    <td class="text-center text-success" id="sumAcceptQty">@totalReceiptQty</td>
+                                    <td class="text-center text-danger" id="sumReturnQty">0</td>
+                                    <td class="text-end">Thực nhập:</td>
+                                    <td class="text-end pe-3 fs-5 fw-bold text-danger" id="sumAcceptAmount">@PriceFormatter.Vnd(Model.TotalAmount)</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <div id="approveValidationError" class="alert alert-danger border-0 rounded-0 mb-0 small d-none"></div>
+
+                    <div class="card-footer bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <span class="small text-muted">Chỉ cộng tồn kho theo cột <strong>SL nhập kho</strong>.</span>
+                        <button type="submit" class="btn btn-success rounded-pill px-4 fw-semibold">
+                            <i class="bi bi-check-circle-fill me-1"></i>Xác nhận kiểm hàng &amp; Duyệt nhập kho
+                        </button>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="card border-0 rounded-4 shadow-sm overflow-hidden mb-4">
+                <div class="card-header bg-white fw-bold py-3">
+                    @(isApproved ? "Danh sách hàng đã duyệt nhập kho" : "Danh sách hàng trên phiếu nhập")
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light small text-uppercase">
                             <tr>
-                                <td class="ps-4 fw-semibold">@(d.Product != null ? d.Product.Name : "SP #" + d.ProductId)</td>
-                                <td class="small text-muted">@sku &bull; @sz / @cl</td>
-                                <td class="text-center fw-bold">@d.Quantity</td>
-                                <td class="text-end">@PriceFormatter.Vnd(d.UnitCost)</td>
-                                <td class="text-end pe-4 fw-semibold text-danger">@PriceFormatter.Vnd(d.LineTotal)</td>
+                                <th class="ps-4">Sản phẩm</th>
+                                <th>Biến thể (SKU / Size / Màu)</th>
+                                <th class="text-center">@(isApproved ? "SL thực nhập" : "SL đề nghị")</th>
+                                <th class="text-end">Đơn giá nhập</th>
+                                <th class="text-end pe-4">Thành tiền</th>
                             </tr>
-                        }
-                    </tbody>
-                    <tfoot class="table-light">
-                        <tr class="fw-bold fs-5">
-                            <td colspan="4" class="text-end">Tổng cộng phiếu nhập:</td>
-                            <td class="text-end pe-4 text-danger">@PriceFormatter.Vnd(Model.TotalAmount)</td>
-                        </tr>
-                    </tfoot>
-                </table>
+                        </thead>
+                        <tbody>
+                            @foreach (var d in Model.ImportReceiptDetails)
+                            {
+                                string sz = d.ProductVariant != null && d.ProductVariant.ProductSize != null ? d.ProductVariant.ProductSize.Name : "Freesize";
+                                string cl = d.ProductVariant != null && d.ProductVariant.ProductColor != null ? d.ProductVariant.ProductColor.Name : "Mặc định";
+                                string sku = d.ProductVariant != null ? d.ProductVariant.SKU : "-";
+                                <tr>
+                                    <td class="ps-4 fw-semibold">@(d.Product != null ? d.Product.Name : "SP #" + d.ProductId)</td>
+                                    <td class="small text-muted">@sku &bull; @sz / @cl</td>
+                                    <td class="text-center fw-bold">@d.Quantity</td>
+                                    <td class="text-end">@PriceFormatter.Vnd(d.UnitCost)</td>
+                                    <td class="text-end pe-4 fw-semibold text-danger">@PriceFormatter.Vnd(d.LineTotal)</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr class="fw-bold fs-5">
+                                <td colspan="4" class="text-end">Tổng giá trị phiếu nhập:</td>
+                                <td class="text-end pe-4 text-danger">@PriceFormatter.Vnd(Model.TotalAmount)</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
             </div>
-        </div>
+        }
     </div>
 
+    <!-- CỘT PHẢI: Thông tin phiếu & Từ chối phiếu -->
     <div class="col-lg-4">
-        <!-- Thông tin chung -->
         <div class="card border-0 rounded-4 shadow-sm mb-4">
             <div class="card-header bg-white fw-bold py-3">Thông tin phiếu nhập</div>
             <div class="card-body small">
@@ -92,35 +190,27 @@
                 }
                 @if (!string.IsNullOrEmpty(Model.Note))
                 {
-                    <div class="p-2 bg-light rounded-3 border mt-2"><strong>Ghi chú:</strong> @Model.Note</div>
+                    <div class="p-2 bg-light rounded-3 border mt-2"><strong>Ghi chú &amp; Kiểm hàng:</strong> @Model.Note</div>
                 }
             </div>
         </div>
 
-        <!-- Khu vực duyệt phiếu (chỉ Admin khi phiếu Pending) -->
         @if (isPending && isAdmin)
         {
             <div class="card border-0 rounded-4 shadow-sm mb-4 overflow-hidden">
-                <div class="card-header bg-dark text-white fw-bold py-3">Phê duyệt phiếu nhập (Admin)</div>
+                <div class="card-header bg-danger bg-opacity-10 text-danger fw-bold py-3">
+                    <i class="bi bi-x-octagon me-1"></i>Từ chối toàn bộ phiếu nhập
+                </div>
                 <div class="card-body">
-                    @using (Html.BeginForm("Approve", "ImportReceipt", new { id = Model.ReceiptId }, FormMethod.Post, new { @class = "d-grid mb-3" }))
-                    {
-                        @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-success rounded-pill fw-semibold"
-                                onclick="return confirm('Xác nhận DUYỆT phiếu nhập này và tự động cộng tồn kho?');">
-                            <i class="bi bi-check-circle-fill me-1"></i>Duyệt &amp; Cộng tồn kho
-                        </button>
-                    }
-
-                    <hr />
+                    <p class="small text-muted mb-2">Dùng khi trả lại toàn bộ lô hàng hoặc phiếu lập sai thông tin.</p>
                     @using (Html.BeginForm("Reject", "ImportReceipt", new { id = Model.ReceiptId }, FormMethod.Post))
                     {
                         @Html.AntiForgeryToken()
-                        <label class="form-label small fw-semibold">Lý do từ chối (nếu từ chối)</label>
-                        <textarea name="rejectReason" class="form-control form-control-sm mb-2" rows="2" placeholder="Nhập lý do từ chối..." required></textarea>
+                        <label class="form-label small fw-semibold">Lý do từ chối <span class="text-danger">*</span></label>
+                        <textarea name="rejectReason" class="form-control form-control-sm mb-3" rows="2" placeholder="Nhập lý do từ chối..." required></textarea>
                         <div class="d-grid">
                             <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill fw-semibold"
-                                    onclick="return confirm('Xác nhận TỪ CHỐI phiếu nhập này?');">
+                                    onclick="return confirm('Xác nhận TỪ CHỐI toàn bộ phiếu nhập này?');">
                                 <i class="bi bi-x-circle me-1"></i>Từ chối phiếu
                             </button>
                         </div>
@@ -131,11 +221,10 @@
         else if (isPending && !isAdmin)
         {
             <div class="alert alert-warning border-0 rounded-4 small">
-                <i class="bi bi-hourglass-split me-1"></i>Phiếu đang chờ <strong>Quản trị viên (Admin)</strong> duyệt để cộng tồn kho.
+                <i class="bi bi-hourglass-split me-1"></i>Phiếu đang chờ <strong>Quản trị viên (Admin)</strong> kiểm hàng và duyệt cộng tồn kho.
             </div>
         }
 
-        <!-- Trạng thái hoàn tất quy trình nhập kho (Tách riêng hoàn toàn khỏi thanh toán NCC) -->
         @if (isApproved)
         {
             <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
@@ -143,17 +232,148 @@
                     <i class="bi bi-check-circle-fill me-1"></i>Hoàn tất nhập kho
                 </div>
                 <div class="card-body small">
-                    <p class="mb-2 text-muted">
-                        Hàng hóa trong phiếu <strong>@Model.ReceiptCode</strong> đã được cộng vào tồn kho và ghi nhận đầy đủ trong thẻ kho (<code>InventoryLogs</code>).
-                    </p>
                     <p class="mb-3 text-muted">
-                        Nghiệp vụ đối soát &amp; thanh toán công nợ nhà cung cấp được quản lý riêng biệt tại hồ sơ Nhà cung cấp.
+                        Hàng hóa đạt chuẩn trong phiếu <strong>@Model.ReceiptCode</strong> đã được cộng vào tồn kho và lưu vết đầy đủ trong lịch sử kho (<code>InventoryLogs</code>).
                     </p>
                     <a href="@Url.Action("Details", "Supplier", new { id = Model.SupplierId })" class="btn btn-outline-dark btn-sm rounded-pill w-100 fw-semibold">
-                        <i class="bi bi-buildings me-1"></i>Xem hồ sơ &amp; công nợ NCC
+                        <i class="bi bi-buildings me-1"></i>Xem hồ sơ Nhà cung cấp
                     </a>
                 </div>
             </div>
         }
     </div>
 </div>
+
+@if (isPending && isAdmin)
+{
+    @section scripts {
+        <script>
+                        document.addEventListener('DOMContentLoaded', function () {
+                            var form = document.getElementById('approveImportForm');
+                            var rows = document.querySelectorAll('.approve-detail-row');
+                            var sumAcceptQtyEl = document.getElementById('sumAcceptQty');
+                            var sumReturnQtyEl = document.getElementById('sumReturnQty');
+                            var sumAcceptAmountEl = document.getElementById('sumAcceptAmount');
+                            var errorBox = document.getElementById('approveValidationError');
+
+                            function formatVnd(amount = 0) {
+                                return Math.round(Number(amount) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '₫';
+                            }
+
+                            function showError(msg = '') {
+                                if (!errorBox) return;
+                                if (msg) {
+                                    errorBox.textContent = msg;
+                                    errorBox.classList.remove('d-none');
+                                } else {
+                                    errorBox.textContent = '';
+                                    errorBox.classList.add('d-none');
+                                }
+                            }
+
+                            function recalculateAll() {
+                                var totalAccept = 0;
+                                var totalReturn = 0;
+                                var totalAmount = 0;
+
+                                for (var i = 0; i < rows.length; i++) {
+                                    var row = rows[i];
+                                    var unitCost = Number(row.getAttribute('data-unit-cost')) || 0;
+                                    var acceptInput = row.querySelector('input.input-accept-qty');
+                                    var returnInput = row.querySelector('input.input-return-qty');
+                                    var totalCell = row.querySelector('.cell-accept-total');
+
+                                    var aVal = (acceptInput instanceof HTMLInputElement) ? (parseInt(acceptInput.value, 10) || 0) : 0;
+                                    var rVal = (returnInput instanceof HTMLInputElement) ? (parseInt(returnInput.value, 10) || 0) : 0;
+                                    var lineAmt = Math.max(0, aVal) * unitCost;
+
+                                    if (totalCell) totalCell.textContent = formatVnd(lineAmt);
+                                    totalAccept += aVal;
+                                    totalReturn += rVal;
+                                    totalAmount += lineAmt;
+                                }
+
+                                if (sumAcceptQtyEl) sumAcceptQtyEl.textContent = String(totalAccept);
+                                if (sumReturnQtyEl) sumReturnQtyEl.textContent = String(totalReturn);
+                                if (sumAcceptAmountEl) sumAcceptAmountEl.textContent = formatVnd(totalAmount);
+                            }
+
+                            for (var i = 0; i < rows.length; i++) {
+                                (function (row) {
+                                    var ordered = Number(row.getAttribute('data-ordered')) || 0;
+                                    var acceptInput = row.querySelector('input.input-accept-qty');
+                                    var returnInput = row.querySelector('input.input-return-qty');
+
+                                    if (acceptInput instanceof HTMLInputElement && returnInput instanceof HTMLInputElement) {
+                                        acceptInput.addEventListener('input', function () {
+                                            if (acceptInput.value === '') return;
+                                            var val = parseInt(acceptInput.value, 10);
+                                            if (isNaN(val) || val < 0) val = 0;
+                                            if (val > ordered) val = ordered;
+                                            acceptInput.value = String(val);
+                                            returnInput.value = String(ordered - val);
+                                            showError('');
+                                            recalculateAll();
+                                        });
+
+                                        returnInput.addEventListener('input', function () {
+                                            if (returnInput.value === '') return;
+                                            var val = parseInt(returnInput.value, 10);
+                                            if (isNaN(val) || val < 0) val = 0;
+                                            if (val > ordered) val = ordered;
+                                            returnInput.value = String(val);
+                                            acceptInput.value = String(ordered - val);
+                                            showError('');
+                                            recalculateAll();
+                                        });
+                                    }
+                                })(rows[i]);
+                            }
+
+                            if (form) {
+                                form.addEventListener('submit', function (e) {
+                                    var totalAccept = 0;
+                                    var totalReturn = 0;
+
+                                    for (var i = 0; i < rows.length; i++) {
+                                        var row = rows[i];
+                                        var ordered = Number(row.getAttribute('data-ordered')) || 0;
+                                        var acceptInput = row.querySelector('input.input-accept-qty');
+                                        var returnInput = row.querySelector('input.input-return-qty');
+
+                                        var aVal = (acceptInput instanceof HTMLInputElement) ? parseInt(acceptInput.value, 10) : -1;
+                                        var rVal = (returnInput instanceof HTMLInputElement) ? parseInt(returnInput.value, 10) : -1;
+
+                                        if (isNaN(aVal) || isNaN(rVal) || aVal < 0 || aVal > ordered || rVal < 0 || rVal > ordered) {
+                                            e.preventDefault();
+                                            showError('Số lượng nhập và số lượng trả NCC phải nằm trong khoảng từ 0 đến ' + ordered + '.');
+                                            return;
+                                        }
+
+                                        if (aVal + rVal !== ordered) {
+                                            e.preventDefault();
+                                            showError('Tổng SL nhập (' + aVal + ') + SL trả NCC (' + rVal + ') bắt buộc phải bằng SL trên phiếu (' + ordered + ').');
+                                            return;
+                                        }
+
+                                        totalAccept += aVal;
+                                        totalReturn += rVal;
+                                    }
+
+                                    if (totalAccept <= 0) {
+                                        e.preventDefault();
+                                        showError('Tổng số lượng nhập kho bằng 0. Nếu trả lại toàn bộ hàng, hãy dùng khung "Từ chối toàn bộ phiếu nhập" bên phải.');
+                                        return;
+                                    }
+
+                                    if (!confirm('Xác nhận duyệt nhập kho ' + totalAccept + ' sản phẩm và trả lại NCC ' + totalReturn + ' sản phẩm?')) {
+                                        e.preventDefault();
+                                    }
+                                });
+                            }
+
+                            recalculateAll();
+                        });
+        </script>
+    }
+}

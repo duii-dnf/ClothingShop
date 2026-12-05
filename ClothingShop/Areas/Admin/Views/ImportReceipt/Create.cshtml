@@ -17,7 +17,10 @@
         @using (Html.BeginForm("Create", "ImportReceipt", FormMethod.Post))
         {
             @Html.AntiForgeryToken()
-            @Html.ValidationSummary(false, "", new { @class = "alert alert-danger py-2 small" })
+            if (!ViewData.ModelState.IsValid)
+            {
+                @Html.ValidationSummary(false, "", new { @class = "alert alert-danger py-2 small" })
+            }
 
             <div class="row g-3 mb-4">
                 <div class="col-md-6">

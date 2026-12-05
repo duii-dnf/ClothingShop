@@ -2,60 +2,240 @@
 @using ClothingShop.Services
 @{
     ViewBag.Title = "Quản lý khuyến mãi";
+    DateTime today = DateTime.Today;
+    int currentPage = ViewBag.CurrentPage != null ? (int)ViewBag.CurrentPage : 1;
+    int totalPages = ViewBag.TotalPages != null ? (int)ViewBag.TotalPages : 1;
+    int totalCount = ViewBag.TotalCount != null ? (int)ViewBag.TotalCount : Model.Count();
+    int pageSize = ViewBag.PageSize != null ? (int)ViewBag.PageSize : 10;
+    int fromItem = totalCount == 0 ? 0 : ((currentPage - 1) * pageSize) + 1;
+    int toItem = Math.Min(currentPage * pageSize, totalCount);
+    string keyword = ViewBag.Keyword as string;
+    string status = ViewBag.Status as string;
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div class="text-muted small">Quản lý các mã voucher giảm giá cho khách hàng</div>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">Quản lý mã khuyến mãi</h3>
+        <p class="text-muted small mb-0">
+            Hiển thị <strong>@fromItem&ndash;@toItem</strong> / tổng <strong>@totalCount</strong> mã (Trang <strong>@currentPage/@totalPages</strong>)
+            &bull; Nguyên tắc: 1 mã/đơn &bull; Giảm % bắt buộc có mức trần
+        </p>
+    </div>
     <a href="@Url.Action("Create")" class="btn btn-dark rounded-pill px-4 fw-semibold">
-        <i class="bi bi-plus-lg me-1"></i>Thêm mã khuyến mãi
+        <i class="bi bi-plus-lg me-1"></i>Tạo mã khuyến mãi
     </a>
 </div>
+
+<!-- 4 KPI Trạng thái -->
+<div class="row g-3 mb-4 text-center">
+    <div class="col-6 col-md-3">
+        <div class="card border-0 rounded-4 shadow-sm p-3">
+            <small class="text-muted">Tổng chương trình</small>
+            <strong class="fs-4 fw-bold">@ViewBag.TotalCountAll</strong>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 rounded-4 shadow-sm p-3">
+            <small class="text-muted">Đang chạy</small>
+            <strong class="fs-4 fw-bold text-success">@ViewBag.RunningCount</strong>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 rounded-4 shadow-sm p-3">
+            <small class="text-muted">Sắp diễn ra</small>
+            <strong class="fs-4 fw-bold text-primary">@ViewBag.UpcomingCount</strong>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 rounded-4 shadow-sm p-3">
+            <small class="text-muted">Đã kết thúc / Ngừng</small>
+            <strong class="fs-4 fw-bold text-secondary">@ViewBag.EndedCount</strong>
+        </div>
+    </div>
+</div>
+
+<!-- Bộ lọc -->
+<form method="get" class="card border-0 rounded-4 shadow-sm p-3 mb-4">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-5">
+            <input type="text" name="keyword" value="@keyword" class="form-control form-control-sm rounded-pill px-3" placeholder="Tìm theo mã Code hoặc ghi chú chiến dịch..." />
+        </div>
+        <div class="col-md-4">
+            <select name="status" class="form-select form-select-sm rounded-pill">
+                <option value="">-- Tất cả trạng thái --</option>
+                <option value="running" @(status == "running" ? "selected" : "")>Đang chạy</option>
+                <option value="upcoming" @(status == "upcoming" ? "selected" : "")>Sắp diễn ra (Chưa chạy)</option>
+                <option value="ended" @(status == "ended" ? "selected" : "")>Đã kết thúc / Đã ngừng</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-dark btn-sm rounded-pill flex-grow-1 fw-semibold">Lọc</button>
+            <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm rounded-pill">Đặt lại</a>
+        </div>
+    </div>
+</form>
 
 <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light small text-uppercase">
                 <tr>
-                    <th class="ps-4">Mã Code</th>
-                    <th class="text-center">Giảm (%)</th>
+                    <th class="ps-4">Mã Code &amp; Ghi chú</th>
+                    <th class="text-center">Mức giảm &amp; Trần</th>
                     <th class="text-end">Đơn tối thiểu</th>
                     <th>Thời gian áp dụng</th>
                     <th class="text-center">Lượt dùng</th>
                     <th class="text-center">Trạng thái</th>
-                    <th class="text-end pe-4">Thao tác</th>
+                    <th class="text-end pe-4">Thao tác thông minh</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach (var item in Model)
+                @if (!Model.Any())
                 {
-                    bool expired = DateTime.Today > item.EndDate.Date;
                     <tr>
-                        <td class="ps-4"><span class="badge bg-dark fs-6 px-3 py-2 rounded-3">@item.Code</span></td>
-                        <td class="text-center fw-bold text-danger fs-5">-@item.DiscountPercent%</td>
-                        <td class="text-end">@PriceFormatter.Vnd(item.MinOrder)</td>
-                        <td class="small text-muted">@item.StartDate.ToString("dd/MM/yyyy") &rarr; @item.EndDate.ToString("dd/MM/yyyy")</td>
-                        <td class="text-center fw-semibold">@item.UsedCount / @item.UsageLimit</td>
-                        <td class="text-center">
-                            @if (!item.IsActive)
-                            {
-                                <span class="badge bg-secondary rounded-pill px-3">Đã khóa</span>
-                            }
-                            else if (expired)
-                            {
-                                <span class="badge bg-danger rounded-pill px-3">Hết hạn</span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-success rounded-pill px-3">Đang chạy</span>
-                            }
-                        </td>
-                        <td class="text-end pe-4">
-                            <a href="@Url.Action("Edit", new { id = item.CouponId })" class="btn btn-outline-primary btn-sm rounded-pill">Sửa</a>
-                            <a href="@Url.Action("Delete", new { id = item.CouponId })" class="btn btn-outline-danger btn-sm rounded-pill">Xóa</a>
-                        </td>
+                        <td colspan="7" class="text-center text-muted py-5">Không tìm thấy mã khuyến mãi nào phù hợp.</td>
                     </tr>
+                }
+                else
+                {
+                    foreach (var item in Model)
+                    {
+                        bool isStopped = !item.IsActive;
+                        bool isExpired = item.IsActive && today > item.EndDate.Date;
+                        bool isExhausted = item.IsActive && !isExpired && item.UsageLimit > 0 && item.UsedCount >= item.UsageLimit;
+                        bool isUpcoming = item.IsActive && today < item.StartDate.Date && !isExhausted;
+                        bool isRunning = item.IsActive && !isExpired && !isExhausted && !isUpcoming;
+                        bool isEnded = isStopped || isExpired || isExhausted;
+                        bool hasUsed = item.UsedCount > 0;
+
+                        <tr>
+                            <td class="ps-4">
+                                <span class="badge bg-dark fs-6 px-3 py-2 rounded-3">@item.Code</span>
+                                @if (!string.IsNullOrEmpty(item.Note))
+                                {
+                                    <div class="small text-muted mt-1 text-truncate" style="max-width: 220px;" title="@item.Note">
+                                        @item.Note
+                                    </div>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <div class="fw-bold text-danger fs-5">-@item.DiscountPercent%</div>
+                                <small class="text-muted">
+                                    Tối đa @(item.MaxDiscount.HasValue ? PriceFormatter.Vnd(item.MaxDiscount.Value) : "Chưa cài")
+                                </small>
+                            </td>
+                            <td class="text-end fw-semibold">@PriceFormatter.Vnd(item.MinOrder)</td>
+                            <td class="small text-muted">
+                                @item.StartDate.ToString("dd/MM/yyyy") &rarr; @item.EndDate.ToString("dd/MM/yyyy")
+                            </td>
+                            <td class="text-center fw-semibold">@item.UsedCount / @item.UsageLimit</td>
+                            <td class="text-center">
+                                @if (isStopped)
+                                {
+                                    <span class="badge bg-secondary rounded-pill px-3">Đã ngừng</span>
+                                }
+                                else if (isExpired)
+                                {
+                                    <span class="badge bg-danger rounded-pill px-3">Hết hạn</span>
+                                }
+                                else if (isExhausted)
+                                {
+                                    <span class="badge bg-dark rounded-pill px-3">Hết lượt</span>
+                                }
+                                else if (isUpcoming)
+                                {
+                                    <span class="badge bg-primary rounded-pill px-3">Sắp diễn ra</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success rounded-pill px-3">Đang chạy</span>
+                                }
+                            </td>
+                            <td class="text-end pe-4 text-nowrap">
+                                <!-- 1. Nhân bản: luôn hiển thị để chạy lại nhanh đợt sau -->
+                                <a href="@Url.Action("Create", new { duplicateFromId = item.CouponId })"
+                                   class="btn btn-outline-dark btn-sm rounded-pill px-2"
+                                   title="Nhân bản chương trình này sang đợt mới">
+                                    <i class="bi bi-copy me-1"></i>Nhân bản
+                                </a>
+
+                                <!-- 2. Sửa: Ẩn khi đã kết thúc; Đang chạy chỉ cho sửa SL/Ngày KT/Ghi chú; Chưa chạy mở toàn bộ -->
+                                @if (!isEnded)
+                                {
+                                    <a href="@Url.Action("Edit", new { id = item.CouponId })"
+                                       class="btn btn-outline-primary btn-sm rounded-pill px-3"
+                                       title="@(isRunning ? "Đang chạy: chỉ sửa SL, Ngày kết thúc, Ghi chú" : "Chưa chạy: mở sửa toàn bộ")">
+                                        Sửa
+                                    </a>
+                                }
+
+                                <!-- 3. Xóa / Ngừng áp dụng: Chưa dùng -> Xóa; Đã dùng & còn hiệu lực -> Ngừng áp dụng -->
+                                @if (!hasUsed)
+                                {
+                                    <a href="@Url.Action("Delete", new { id = item.CouponId })"
+                                       class="btn btn-outline-danger btn-sm rounded-pill px-3"
+                                       title="Chưa có lượt dùng nào - có thể xóa vĩnh viễn">
+                                        Xóa
+                                    </a>
+                                }
+                                else if (!isEnded)
+                                {
+                                    using (Html.BeginForm("StopEarly", "Coupon", new { id = item.CouponId }, FormMethod.Post, new { @class = "d-inline" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit"
+                                                class="btn btn-outline-warning btn-sm rounded-pill px-3"
+                                                title="Đã có @item.UsedCount lượt dùng - không xóa mà kết thúc sớm"
+                                                onclick="return confirm('Mã @item.Code đã có @item.UsedCount lượt dùng. Xác nhận NGỪNG ÁP DỤNG (kết thúc sớm) mã này?');">
+                                            Ngừng áp dụng
+                                        </button>
+                                    }
+                                }
+                                else
+                                {
+                                    <button type="button"
+                                            class="btn btn-outline-secondary btn-sm rounded-pill px-2 opacity-50"
+                                            disabled
+                                            title="Đã có @item.UsedCount lượt dùng và đã kết thúc - lưu giữ để đối soát đơn hàng">
+                                        <i class="bi bi-lock-fill"></i>
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
                 }
             </tbody>
         </table>
     </div>
+
+    @if (totalPages > 1)
+    {
+        <div class="card-footer bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="small text-muted">Trang @currentPage / @totalPages</div>
+            <nav aria-label="Phân trang khuyến mãi">
+                <ul class="pagination pagination-sm mb-0 gap-1">
+                    <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                        <a class="page-link rounded-pill px-3 text-dark"
+                           href="@Url.Action("Index", new { keyword = keyword, status = status, page = currentPage - 1 })">
+                            <i class="bi bi-chevron-left"></i> Trước
+                        </a>
+                    </li>
+                    @for (int i = 1; i <= totalPages; i++)
+                    {
+                        bool isCur = (i == currentPage);
+                        <li class="page-item @(isCur ? "active" : "")">
+                            <a class="page-link rounded-pill px-3 @(isCur ? "bg-dark border-dark text-white" : "text-dark")"
+                               href="@Url.Action("Index", new { keyword = keyword, status = status, page = i })">@i</a>
+                        </li>
+                    }
+                    <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                        <a class="page-link rounded-pill px-3 text-dark"
+                           href="@Url.Action("Index", new { keyword = keyword, status = status, page = currentPage + 1 })">
+                            Sau <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
 </div>

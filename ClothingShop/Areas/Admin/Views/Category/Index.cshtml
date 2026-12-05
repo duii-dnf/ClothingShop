@@ -1,12 +1,23 @@
 ﻿@model IEnumerable<ClothingShop.Models.Category>
 @{
     ViewBag.Title = "Quản lý loại sản phẩm";
+    int currentPage = ViewBag.CurrentPage != null ? (int)ViewBag.CurrentPage : 1;
+    int totalPages = ViewBag.TotalPages != null ? (int)ViewBag.TotalPages : 1;
+    int totalCount = ViewBag.TotalCount != null ? (int)ViewBag.TotalCount : Model.Count();
+    int pageSize = ViewBag.PageSize != null ? (int)ViewBag.PageSize : 10;
+    int fromItem = ViewBag.FromItem != null ? (int)ViewBag.FromItem : 0;
+    int toItem = ViewBag.ToItem != null ? (int)ViewBag.ToItem : 0;
+    string keyword = ViewBag.Keyword as string;
+    string level = ViewBag.Level as string;
+    string status = ViewBag.Status as string;
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
     <div>
         <h3 class="fw-bold mb-1">Quản lý loại sản phẩm</h3>
-        <p class="text-muted small mb-0">Tổ chức danh mục 2 cấp và kiểm soát hiển thị trên cửa hàng</p>
+        <p class="text-muted small mb-0">
+            Hiển thị <strong>@fromItem&ndash;@toItem</strong> / tổng <strong>@totalCount</strong> loại phù hợp (Trang <strong>@currentPage/@totalPages</strong>)
+        </p>
     </div>
     <a href="@Url.Action("Create")" class="btn btn-dark rounded-pill px-4 fw-semibold">
         <i class="bi bi-plus-lg me-1"></i>Thêm loại mới
@@ -19,7 +30,7 @@
             <div class="d-flex justify-content-between align-items-center">
                 <div>
                     <small class="text-muted d-block">Tổng danh mục</small>
-                    <strong class="fs-4 fw-bold">@ViewBag.TotalCount</strong>
+                    <strong class="fs-4 fw-bold">@ViewBag.TotalCountAll</strong>
                 </div>
                 <span class="badge bg-dark bg-opacity-10 text-dark rounded-3 p-2"><i class="bi bi-folder2-open fs-5"></i></span>
             </div>
@@ -64,25 +75,25 @@
     <div class="card-body py-2 px-3">
         <form method="get" class="row g-2 align-items-center">
             <div class="col-md-4">
-                <input type="text" name="keyword" value="@ViewBag.Keyword" class="form-control form-control-sm rounded-pill px-3" placeholder="Tìm theo tên loại sản phẩm..." />
+                <input type="text" name="keyword" value="@keyword" class="form-control form-control-sm rounded-pill px-3" placeholder="Tìm theo tên loại sản phẩm..." />
             </div>
             <div class="col-6 col-md-3">
                 <select name="level" class="form-select form-select-sm rounded-pill">
                     <option value="">-- Tất cả cấp độ --</option>
-                    <option value="root" @(ViewBag.Level == "root" ? "selected" : "")>Cấp 1 (Danh mục cha)</option>
-                    <option value="child" @(ViewBag.Level == "child" ? "selected" : "")>Cấp 2 (Danh mục con)</option>
+                    <option value="root" @(level == "root" ? "selected" : "")>Cấp 1 (Danh mục cha)</option>
+                    <option value="child" @(level == "child" ? "selected" : "")>Cấp 2 (Danh mục con)</option>
                 </select>
             </div>
             <div class="col-6 col-md-3">
                 <select name="status" class="form-select form-select-sm rounded-pill">
                     <option value="">-- Tất cả trạng thái --</option>
-                    <option value="active" @(ViewBag.Status == "active" ? "selected" : "")>Đang hiển thị</option>
-                    <option value="hidden" @(ViewBag.Status == "hidden" ? "selected" : "")>Đang ẩn</option>
+                    <option value="active" @(status == "active" ? "selected" : "")>Đang hiển thị</option>
+                    <option value="hidden" @(status == "hidden" ? "selected" : "")>Đang ẩn</option>
                 </select>
             </div>
             <div class="col-md-2 d-flex gap-1 justify-content-md-end">
                 <button type="submit" class="btn btn-dark btn-sm rounded-pill px-3 flex-grow-1">Lọc</button>
-                @if (!string.IsNullOrEmpty(ViewBag.Keyword as string) || !string.IsNullOrEmpty(ViewBag.Level as string) || !string.IsNullOrEmpty(ViewBag.Status as string))
+                @if (!string.IsNullOrEmpty(keyword) || !string.IsNullOrEmpty(level) || !string.IsNullOrEmpty(status))
                 {
                     <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm rounded-pill px-2" title="Đặt lại"><i class="bi bi-arrow-counterclockwise"></i></a>
                 }
@@ -113,6 +124,14 @@
                 }
                 @foreach (var item in Model)
                 {
+                    int childCount = item.Categories1 != null ? item.Categories1.Count : 0;
+                    int directProductCount = item.Products != null ? item.Products.Count : 0;
+                    int childProductCount = item.Categories1 != null
+                        ? item.Categories1.Sum(c => c.Products != null ? c.Products.Count : 0)
+                        : 0;
+                    int totalProductCount = directProductCount + childProductCount;
+                    bool canDelete = childCount == 0 && directProductCount == 0;
+
                     <tr>
                         <td class="ps-4 text-muted fw-semibold">#@item.CategoryId</td>
                         <td>
@@ -140,7 +159,10 @@
                             }
                         </td>
                         <td class="text-center">
-                            <span class="badge bg-light text-dark border rounded-pill px-3">@(item.Products != null ? item.Products.Count : 0)</span>
+                            <span class="badge bg-light text-dark border rounded-pill px-3"
+                                  title="@(childCount > 0 ? "Bao gồm sản phẩm thuộc " + childCount + " danh mục con" : "Sản phẩm trực thuộc")">
+                                @totalProductCount
+                            </span>
                         </td>
                         <td class="text-center">
                             <span class="badge @(item.IsActive ? "bg-success" : "bg-secondary") rounded-pill px-3">
@@ -155,13 +177,57 @@
                             @using (Html.BeginForm("ToggleStatus", "Category", new { id = item.CategoryId }, FormMethod.Post, new { @class = "d-inline" }))
                             {
                                 @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-outline-warning btn-sm rounded-pill px-3">@(item.IsActive ? "Ẩn" : "Hiện")</button>
+                                <button type="submit" class="btn btn-outline-warning btn-sm rounded-pill px-3"
+                                        onclick="@(item.IsActive && childCount > 0 ? "return confirm('Ẩn danh mục gốc này sẽ tự động ẩn luôn " + childCount + " danh mục con. Tiếp tục?');" : "")">
+                                    @(item.IsActive ? "Ẩn" : "Hiện")
+                                </button>
                             }
-                            <a href="@Url.Action("Delete", new { id = item.CategoryId })" class="btn btn-outline-danger btn-sm rounded-pill px-3">Xóa</a>
+                            @if (canDelete)
+                            {
+                                <a href="@Url.Action("Delete", new { id = item.CategoryId })" class="btn btn-outline-danger btn-sm rounded-pill px-3">Xóa</a>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 opacity-50" disabled
+                                        title="Không thể xóa vì đang có danh mục con hoặc sản phẩm liên kết.">
+                                    <i class="bi bi-lock-fill me-1"></i>Xóa
+                                </button>
+                            }
                         </td>
                     </tr>
                 }
             </tbody>
         </table>
     </div>
+
+    @if (totalPages > 1)
+    {
+        <div class="card-footer bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="small text-muted">Trang @currentPage / @totalPages</div>
+            <nav aria-label="Phân trang loại sản phẩm">
+                <ul class="pagination pagination-sm mb-0 gap-1">
+                    <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                        <a class="page-link rounded-pill px-3 text-dark"
+                           href="@Url.Action("Index", new { keyword = keyword, level = level, status = status, page = currentPage - 1 })">
+                            <i class="bi bi-chevron-left"></i> Trước
+                        </a>
+                    </li>
+                    @for (int i = 1; i <= totalPages; i++)
+                    {
+                        bool isCur = (i == currentPage);
+                        <li class="page-item @(isCur ? "active" : "")">
+                            <a class="page-link rounded-pill px-3 @(isCur ? "bg-dark border-dark text-white" : "text-dark")"
+                               href="@Url.Action("Index", new { keyword = keyword, level = level, status = status, page = i })">@i</a>
+                        </li>
+                    }
+                    <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                        <a class="page-link rounded-pill px-3 text-dark"
+                           href="@Url.Action("Index", new { keyword = keyword, level = level, status = status, page = currentPage + 1 })">
+                            Sau <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
 </div>

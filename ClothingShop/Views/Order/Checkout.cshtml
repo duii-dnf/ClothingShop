@@ -283,7 +283,7 @@
 
             <!-- CỘT PHẢI: Tóm tắt đơn hàng -->
             <div class="col-lg-5">
-                <div class="card border-0 rounded-4 shadow-sm overflow-hidden sticky-top">
+                <div class="card border-0 rounded-4 shadow-sm checkout-summary-sticky">
                     <div class="card-header bg-dark text-white fw-bold py-3">
                         Đơn hàng của bạn (@cartItems.Sum(x => x.Quantity) sản phẩm)
                     </div>
@@ -527,6 +527,18 @@
         </div>
     </div>
 </div>
+
+<style>
+    @@media (min-width: 992px) {
+        .checkout-summary-sticky {
+            position: sticky;
+            top: 96px;
+            z-index: 10;
+            max-height: calc(100vh - 112px);
+            overflow-y: auto;
+        }
+    }
+</style>
 
 @section scripts {
     <script>

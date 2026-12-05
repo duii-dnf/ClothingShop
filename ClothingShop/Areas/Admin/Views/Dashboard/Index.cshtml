@@ -1,11 +1,19 @@
 ﻿@model IEnumerable<ClothingShop.Models.Order>
 @using ClothingShop.Models
 @using ClothingShop.Services
+@using ClothingShop.Areas.Admin.Controllers
 @{
     ViewBag.Title = "Thống kê doanh thu";
+    string filterMode = ViewBag.FilterMode as string ?? "all";
+    DateTime selectedDate = ViewBag.SelectedDate != null ? (DateTime)ViewBag.SelectedDate : DateTime.Today;
+    int selectedMonth = ViewBag.SelectedMonth != null ? (int)ViewBag.SelectedMonth : DateTime.Today.Month;
+    int selectedYear = ViewBag.SelectedYear != null ? (int)ViewBag.SelectedYear : DateTime.Today.Year;
     DateTime? fromDate = ViewBag.FromDate as DateTime?;
     DateTime? toDate = ViewBag.ToDate as DateTime?;
     string statusFilter = ViewBag.StatusFilter as string ?? "";
+    string periodLabel = ViewBag.PeriodLabel as string ?? "Tất cả thời gian";
+    var availableYears = ViewBag.AvailableYears as List<int> ?? new List<int> { DateTime.Today.Year };
+
     decimal revenue = ViewBag.TongDoanhThu != null ? (decimal)ViewBag.TongDoanhThu : 0m;
     decimal revenueSubtotal = ViewBag.TongTienHangThucThu != null ? (decimal)ViewBag.TongTienHangThucThu : 0m;
     decimal revenueShipping = ViewBag.TongPhiShipThucThu != null ? (decimal)ViewBag.TongPhiShipThucThu : 0m;
@@ -15,8 +23,12 @@
     int refundedCount = ViewBag.DonDaHoanTien != null ? (int)ViewBag.DonDaHoanTien : 0;
     int cancelReqCount = ViewBag.DonYeuCauHuy != null ? (int)ViewBag.DonYeuCauHuy : 0;
     int pendingImportCount = ViewBag.PhieuNhapChoDuyet != null ? (int)ViewBag.PhieuNhapChoDuyet : 0;
+    int approvedImportCount = ViewBag.PhieuNhapDaDuyet != null ? (int)ViewBag.PhieuNhapDaDuyet : 0;
     decimal totalImportCost = ViewBag.TongChiNhapHang != null ? (decimal)ViewBag.TongChiNhapHang : 0m;
-    decimal supplierDebt = ViewBag.CongNoNCC != null ? (decimal)ViewBag.CongNoNCC : 0m;
+
+    var soldProducts = ViewBag.SoldProducts as List<SoldProductStatVM> ?? new List<SoldProductStatVM>();
+    int totalSoldQty = soldProducts.Sum(x => x.QuantitySold);
+    decimal totalSoldRevenue = soldProducts.Sum(x => x.Revenue);
 
     var displayedOrders = Model != null ? Model.ToList() : new List<Order>();
     decimal tableSubtotal = displayedOrders.Sum(o => o.Subtotal);
@@ -26,16 +38,57 @@
     int tableTotalQty = displayedOrders.Sum(o => o.OrderDetails != null ? o.OrderDetails.Sum(d => d.Quantity) : 0);
 }
 
-<!-- Bộ lọc ngày & trạng thái -->
+<!-- Bộ lọc thống kê theo Ngày / Tháng / Năm / Khoảng thời gian (Form GET thuần, 0 AJAX) -->
 <div class="card border-0 rounded-4 shadow-sm p-3 mb-4">
     <form method="get" class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <div class="fw-bold small text-uppercase text-muted">
-            <i class="bi bi-funnel-fill me-1"></i>Lọc thống kê doanh thu &amp; đơn hàng
+        <div class="d-flex align-items-center gap-2">
+            <span class="fw-bold small text-uppercase text-muted">
+                <i class="bi bi-funnel-fill me-1"></i>Kỳ thống kê:
+            </span>
+            <span class="badge bg-dark rounded-pill px-3 py-2">@periodLabel</span>
         </div>
+
         <div class="d-flex flex-wrap align-items-center gap-2">
-            <input type="date" name="fromDate" value="@(fromDate.HasValue ? fromDate.Value.ToString("yyyy-MM-dd") : "")" class="form-control form-control-sm rounded-pill w-auto" />
-            <span class="text-muted small">&rarr;</span>
-            <input type="date" name="toDate" value="@(toDate.HasValue ? toDate.Value.ToString("yyyy-MM-dd") : "")" class="form-control form-control-sm rounded-pill w-auto" />
+            <select name="filterMode" id="filterModeSelect" class="form-select form-select-sm rounded-pill w-auto fw-semibold">
+                <option value="all" @(filterMode == "all" ? "selected" : "")>Tất cả thời gian</option>
+                <option value="day" @(filterMode == "day" ? "selected" : "")>Theo ngày</option>
+                <option value="month" @(filterMode == "month" ? "selected" : "")>Theo tháng</option>
+                <option value="year" @(filterMode == "year" ? "selected" : "")>Theo năm</option>
+                <option value="range" @(filterMode == "range" ? "selected" : "")>Khoảng ngày</option>
+            </select>
+
+            <!-- Chọn Ngày -->
+            <div id="filterDayGroup" class="d-flex align-items-center gap-1 @(filterMode == "day" ? "" : "d-none")">
+                <input type="date" name="selectedDate" value="@selectedDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm rounded-pill w-auto" />
+            </div>
+
+            <!-- Chọn Tháng -->
+            <div id="filterMonthGroup" class="d-flex align-items-center gap-1 @(filterMode == "month" ? "" : "d-none")">
+                <select name="selectedMonth" class="form-select form-select-sm rounded-pill w-auto">
+                    @for (int m = 1; m <= 12; m++)
+                    {
+                        <option value="@m" @(selectedMonth == m ? "selected" : "")>Tháng @m</option>
+                    }
+                </select>
+            </div>
+
+            <!-- Chọn Năm (dùng cho cả chế độ Tháng & Năm) -->
+            <div id="filterYearGroup" class="d-flex align-items-center gap-1 @(filterMode == "month" || filterMode == "year" ? "" : "d-none")">
+                <select name="selectedYear" class="form-select form-select-sm rounded-pill w-auto">
+                    @foreach (var y in availableYears)
+                    {
+                        <option value="@y" @(selectedYear == y ? "selected" : "")>Năm @y</option>
+                    }
+                </select>
+            </div>
+
+            <!-- Chọn Khoảng ngày -->
+            <div id="filterRangeGroup" class="d-flex align-items-center gap-1 @(filterMode == "range" ? "" : "d-none")">
+                <input type="date" name="fromDate" value="@(fromDate.HasValue ? fromDate.Value.ToString("yyyy-MM-dd") : "")" class="form-control form-control-sm rounded-pill w-auto" />
+                <span class="text-muted small">&rarr;</span>
+                <input type="date" name="toDate" value="@(toDate.HasValue ? toDate.Value.ToString("yyyy-MM-dd") : "")" class="form-control form-control-sm rounded-pill w-auto" />
+            </div>
+
             <select name="status" class="form-select form-select-sm rounded-pill w-auto">
                 <option value="">-- Tất cả trạng thái --</option>
                 <option value="@OrderStatus.Completed" @(statusFilter == OrderStatus.Completed ? "selected" : "")>Hoàn thành</option>
@@ -44,8 +97,9 @@
                 <option value="@OrderStatus.Pending" @(statusFilter == OrderStatus.Pending ? "selected" : "")>Chờ xác nhận</option>
                 <option value="@OrderStatus.Cancelled" @(statusFilter == OrderStatus.Cancelled ? "selected" : "")>Đã hủy</option>
             </select>
+
             <button type="submit" class="btn btn-dark btn-sm rounded-pill px-3 fw-semibold">Lọc</button>
-            <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Tất cả</a>
+            <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Đặt lại</a>
             <a href="@Url.Action("Index", "InventoryReport")" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
                 <i class="bi bi-clipboard-data me-1"></i>Thống kê tồn kho
             </a>
@@ -53,7 +107,7 @@
     </form>
 </div>
 
-<!-- 4 Ô KPI Gọn Gàng (Thuần Bootstrap 5) -->
+<!-- 4 Ô KPI Gọn Gàng -->
 <div class="row g-3 mb-4">
     <div class="col-md-6 col-xl-3">
         <div class="card border-0 rounded-4 shadow-sm bg-dark text-white h-100">
@@ -74,14 +128,14 @@
         <div class="card border-0 rounded-4 shadow-sm bg-white h-100">
             <div class="card-body p-4 d-flex justify-content-between align-items-start">
                 <div>
-                    <div class="small text-muted">Đơn hàng</div>
-                    <div class="fs-3 fw-bold mt-1">@ViewBag.TongDonHang</div>
+                    <div class="small text-muted">Đơn hàng &amp; SL đã bán</div>
+                    <div class="fs-3 fw-bold mt-1">@ViewBag.TongDonHang <small class="fs-6 fw-normal text-muted">đơn</small></div>
                     <div class="small mt-1">
-                        <span class="text-success fw-semibold">@ViewBag.DonHoanThanh xong</span>
+                        <span class="text-success fw-semibold">@ViewBag.DonHoanThanh xong (@totalSoldQty SP)</span>
                         @if (cancelReqCount > 0)
                         {
                             <a href="@Url.Action("Index", "Order", new { status = "CancelRequested" })" class="badge bg-danger rounded-pill text-decoration-none ms-1">
-                                @cancelReqCount yêu cầu hủy
+                                @cancelReqCount hủy
                             </a>
                         }
                     </div>
@@ -95,10 +149,10 @@
         <div class="card border-0 rounded-4 shadow-sm bg-white h-100">
             <div class="card-body p-4 d-flex justify-content-between align-items-start">
                 <div>
-                    <div class="small text-muted">Chi nhập kho (Đã duyệt)</div>
+                    <div class="small text-muted">Giá trị nhập kho (Đã duyệt)</div>
                     <div class="fs-5 fw-bold text-primary mt-1">@PriceFormatter.Vnd(totalImportCost)</div>
-                    <div class="small text-danger mt-1">
-                        Công nợ NCC: <strong>@PriceFormatter.Vnd(supplierDebt)</strong>
+                    <div class="small text-muted mt-1">
+                        <strong class="text-dark">@approvedImportCount</strong> phiếu đã duyệt trong kỳ
                     </div>
                 </div>
                 <span class="badge bg-info bg-opacity-10 text-dark rounded-3 p-2 fs-5"><i class="bi bi-box-arrow-in-down"></i></span>
@@ -128,12 +182,12 @@
     </div>
 </div>
 
-<!-- Khu vực Biểu đồ trực quan (Chart.js, 0 AJAX, thuần Bootstrap 5) -->
+<!-- Khu vực Biểu đồ trực quan (Chart.js, 0 AJAX) -->
 <div class="row g-4 mb-4">
     <div class="col-lg-8">
         <div class="card border-0 rounded-4 shadow-sm h-100">
             <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center">
-                <span class="fw-bold"><i class="bi bi-bar-chart-line-fill text-primary me-2"></i>Biểu đồ Doanh thu &amp; Chi nhập kho theo ngày</span>
+                <span class="fw-bold"><i class="bi bi-bar-chart-line-fill text-primary me-2"></i>@(ViewBag.ChartTimeTitle ?? "Biểu đồ Doanh thu & Chi nhập kho")</span>
                 <span class="badge bg-light text-muted border">Đơn vị: VNĐ</span>
             </div>
             <div class="card-body p-4">
@@ -168,7 +222,7 @@
 <!-- Biểu đồ Top 5 sản phẩm bán chạy -->
 <div class="card border-0 rounded-4 shadow-sm mb-4">
     <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center">
-        <span class="fw-bold"><i class="bi bi-trophy-fill text-warning me-2"></i>Top 5 sản phẩm bán chạy nhất</span>
+        <span class="fw-bold"><i class="bi bi-trophy-fill text-warning me-2"></i>Top 5 sản phẩm bán chạy nhất (@periodLabel)</span>
         <a href="@Url.Action("Index", "Product")" class="btn btn-outline-dark btn-sm rounded-pill px-3">Xem kho sản phẩm</a>
     </div>
     <div class="card-body p-4">
@@ -178,11 +232,80 @@
     </div>
 </div>
 
+<!-- Bảng chi tiết các sản phẩm đã bán được trong kỳ -->
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden mb-4">
+    <div class="card-header bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <span class="fw-bold"><i class="bi bi-box2-heart-fill text-primary me-2"></i>Chi tiết sản phẩm đã bán trong kỳ (@periodLabel)</span>
+            <div class="small text-muted mt-1">
+                Tổng <strong>@soldProducts.Count</strong> mặt hàng &bull; Đã bán <strong>@totalSoldQty</strong> sản phẩm (tính trên các đơn Hoàn thành &amp; Đã thanh toán)
+            </div>
+        </div>
+        <span class="badge bg-dark rounded-pill px-3 py-2">Tiền hàng: @PriceFormatter.Vnd(totalSoldRevenue)</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-uppercase">
+                <tr>
+                    <th class="ps-4">#</th>
+                    <th>Tên sản phẩm</th>
+                    <th>Danh mục</th>
+                    <th class="text-center">Số đơn</th>
+                    <th class="text-center">SL đã bán</th>
+                    <th class="text-end">Doanh thu sản phẩm</th>
+                    <th class="text-end pe-4">Tỷ trọng</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!soldProducts.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">Chưa có sản phẩm nào bán thành công trong kỳ này.</td>
+                    </tr>
+                }
+                else
+                {
+                    int stt = 1;
+                    foreach (var sp in soldProducts)
+                    {
+                        decimal pct = totalSoldRevenue > 0 ? Math.Round(sp.Revenue * 100m / totalSoldRevenue, 1) : 0m;
+                        <tr>
+                            <td class="ps-4 text-muted fw-semibold">@stt</td>
+                            <td class="fw-semibold">
+                                <a href="@Url.Action("Details", "Product", new { id = sp.ProductId })" class="text-dark text-decoration-none">
+                                    @sp.ProductName
+                                </a>
+                            </td>
+                            <td class="small text-muted">@sp.CategoryName</td>
+                            <td class="text-center">@sp.OrderCount</td>
+                            <td class="text-center fw-bold text-primary">@sp.QuantitySold</td>
+                            <td class="text-end fw-bold text-danger">@PriceFormatter.Vnd(sp.Revenue)</td>
+                            <td class="text-end pe-4 small text-muted">@pct%</td>
+                        </tr>
+                        stt++;
+                    }
+                }
+            </tbody>
+            @if (soldProducts.Any())
+            {
+                <tfoot class="table-light fw-bold">
+                    <tr>
+                        <td colspan="4" class="ps-4 text-end">TỔNG CỘNG SẢN PHẨM ĐÃ BÁN:</td>
+                        <td class="text-center text-primary">@totalSoldQty</td>
+                        <td class="text-end text-danger">@PriceFormatter.Vnd(totalSoldRevenue)</td>
+                        <td class="text-end pe-4">100%</td>
+                    </tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+</div>
+
 <!-- Chi tiết tổng tiền & đơn hàng trong kỳ thống kê -->
 <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
     <div class="card-header bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <span class="fw-bold"><i class="bi bi-receipt-cutoff text-danger me-2"></i>Chi tiết đơn hàng &amp; Tổng tiền trong kỳ thống kê</span>
+            <span class="fw-bold"><i class="bi bi-receipt-cutoff text-danger me-2"></i>Chi tiết đơn hàng &amp; Tổng tiền (@periodLabel)</span>
             <div class="small text-muted mt-1">
                 Hiển thị <strong>@displayedOrders.Count</strong> đơn (@tableTotalQty sản phẩm) &bull;
                 Tiền hàng thực thu: <strong>@PriceFormatter.Vnd(revenueSubtotal)</strong> &bull;
@@ -212,7 +335,7 @@
                 @if (!displayedOrders.Any())
                 {
                     <tr>
-                        <td colspan="9" class="text-center text-muted py-4">Không có đơn hàng nào trong khoảng thời gian / trạng thái đã chọn.</td>
+                        <td colspan="9" class="text-center text-muted py-4">Không có đơn hàng nào trong kỳ / trạng thái đã chọn.</td>
                     </tr>
                 }
                 else
@@ -326,6 +449,27 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script>
         (function () {
+            // Ẩn / hiện ô chọn Ngày - Tháng - Năm - Khoảng ngày theo chế độ lọc
+            var modeSelect = document.getElementById('filterModeSelect');
+            var dayGroup = document.getElementById('filterDayGroup');
+            var monthGroup = document.getElementById('filterMonthGroup');
+            var yearGroup = document.getElementById('filterYearGroup');
+            var rangeGroup = document.getElementById('filterRangeGroup');
+
+            function toggleFilterInputs() {
+                if (!(modeSelect instanceof HTMLSelectElement)) return;
+                var mode = modeSelect.value;
+                if (dayGroup) dayGroup.classList.toggle('d-none', mode !== 'day');
+                if (monthGroup) monthGroup.classList.toggle('d-none', mode !== 'month');
+                if (yearGroup) yearGroup.classList.toggle('d-none', mode !== 'month' && mode !== 'year');
+                if (rangeGroup) rangeGroup.classList.toggle('d-none', mode !== 'range');
+            }
+
+            if (modeSelect) {
+                modeSelect.addEventListener('change', toggleFilterInputs);
+                toggleFilterInputs();
+            }
+
             if (typeof Chart === 'undefined') return;
 
             var dates = @Html.Raw(ViewBag.ChartDatesJson ?? "[]");
@@ -351,7 +495,7 @@
                                 borderRadius: 6
                             },
                             {
-                                label: 'Chi nhập kho (VNĐ)',
+                                label: 'Giá trị nhập kho (VNĐ)',
                                 data: imports,
                                 backgroundColor: 'rgba(13, 110, 253, 0.75)',
                                 borderRadius: 6

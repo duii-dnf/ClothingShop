@@ -29,6 +29,8 @@ namespace ClothingShop.Models
         public int UsageLimit { get; set; }
         public int UsedCount { get; set; }
         public bool IsActive { get; set; }
+        public Nullable<decimal> MaxDiscount { get; set; }
+        public string Note { get; set; }
     
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<Order> Orders { get; set; }

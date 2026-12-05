@@ -653,3 +653,11 @@ INSERT INTO [dbo].[ImportReceiptDetails] ([ReceiptId], [ProductId], [VariantId],
 (2, 7, 7, 10, 260000, 2600000),
 (2, 8, 8,  5, 160000,  800000);
 GO
+
+
+ALTER TABLE dbo.Coupons ADD MaxDiscount DECIMAL(18, 0) NULL;
+ALTER TABLE dbo.Coupons ADD Note NVARCHAR(300) NULL;
+GO
+
+-- Cập nhật mức trần mặc định cho các mã cũ đang có (VD: tối đa 100.000đ)
+UPDATE dbo.Coupons SET MaxDiscount = 100000 WHERE MaxDiscount IS NULL;
