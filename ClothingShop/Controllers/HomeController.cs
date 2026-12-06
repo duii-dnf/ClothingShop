@@ -1,3 +1,4 @@
+using System;
 using System.Data.Entity;
 using System.Linq;
 using System.Web.Mvc;
@@ -14,8 +15,9 @@ namespace ClothingShop.Controllers
         public ActionResult Index(string sort = null)
         {
             var vm = new HomeViewModel { Sort = ProductSorting.Normalize(sort) };
+            DateTime now = DateTime.Now;
 
-            // 1. Danh mục nổi bật: luôn cố định tối đa 4 danh mục gốc (1 hàng x 4 cột)
+            // 1. Danh mục nổi bật: cố định 4 danh mục gốc
             var cats = db.Categories.Where(c => c.IsActive).ToList();
             foreach (var parent in cats.Where(c => c.ParentId == null).OrderBy(c => c.CategoryId).Take(4))
             {
@@ -31,7 +33,7 @@ namespace ClothingShop.Controllers
                 vm.Categories.Add(new HomeCategoryTile { Id = parent.CategoryId, Name = parent.Name, ImageUrl = image });
             }
 
-            // 2. Hàng mới lên kệ: cố định 8 sản phẩm (2 hàng x 4 cột)
+            // 2. Hàng mới lên kệ (8 SP)
             vm.NewProducts = db.Products
                 .Include(p => p.Category)
                 .Where(p => p.IsActive)
@@ -40,7 +42,7 @@ namespace ClothingShop.Controllers
                 .Take(8)
                 .ToList();
 
-            // 3. Được giới trẻ săn đón (Best Sellers): loại trừ đơn đã hủy, giữ đúng thứ tự bán chạy, cố định 8 sản phẩm
+            // 3. Được giới trẻ săn đón (8 SP, loại trừ đơn đã hủy)
             var topSoldIds = db.OrderDetails
                 .Where(d => d.Order.Status != OrderStatus.Cancelled)
                 .GroupBy(d => d.ProductId)
@@ -69,13 +71,31 @@ namespace ClothingShop.Controllers
             }
             vm.BestSellerProducts = bestSellers.Take(8).ToList();
 
-            // 4. Hàng giảm giá (Flash Sale): cố định 8 sản phẩm (2 hàng x 4 cột)
+            // 4. Đang giảm giá cực hời: lấy sản phẩm thuộc chiến dịch đang chạy & còn suất (8 SP)
+            var activePromoProductIds = db.ProductPromotionItems
+                .Where(i => i.ProductPromotion.IsActive
+                         && i.ProductPromotion.StartDate <= now
+                         && i.ProductPromotion.EndDate >= now
+                         && (!i.PromoLimit.HasValue || i.SoldPromoCount < i.PromoLimit.Value))
+                .Select(i => i.ProductId)
+                .Distinct()
+                .ToList();
+
             vm.SaleProducts = db.Products
                 .Include(p => p.Category)
-                .Where(p => p.IsActive && p.DiscountPrice.HasValue && p.DiscountPrice.Value < p.Price)
+                .Where(p => p.IsActive && activePromoProductIds.Contains(p.ProductId))
                 .OrderByDescending(p => p.CreatedAt)
                 .Take(8)
                 .ToList();
+
+            // Áp dụng Pricing Engine động cho tất cả sản phẩm hiển thị trên trang chủ
+            var allDisplayed = vm.NewProducts
+                .Concat(vm.BestSellerProducts)
+                .Concat(vm.SaleProducts)
+                .GroupBy(p => p.ProductId)
+                .Select(g => g.First())
+                .ToList();
+            PricingService.ApplyDynamicPricesForDisplay(db, allDisplayed);
 
             return View(vm);
         }

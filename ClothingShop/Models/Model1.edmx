@@ -21,14 +21,14 @@
           <Property Name="CouponId" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
           <Property Name="Code" Type="nvarchar" MaxLength="30" Nullable="false" />
           <Property Name="DiscountPercent" Type="int" Nullable="false" />
+          <Property Name="MaxDiscount" Type="decimal" Precision="18" Scale="2" />
           <Property Name="StartDate" Type="datetime" Nullable="false" />
           <Property Name="EndDate" Type="datetime" Nullable="false" />
           <Property Name="MinOrder" Type="decimal" Precision="18" Scale="2" Nullable="false" />
           <Property Name="UsageLimit" Type="int" Nullable="false" />
           <Property Name="UsedCount" Type="int" Nullable="false" />
-          <Property Name="IsActive" Type="bit" Nullable="false" />
-          <Property Name="MaxDiscount" Type="decimal" Precision="18" Scale="0" />
           <Property Name="Note" Type="nvarchar" MaxLength="300" />
+          <Property Name="IsActive" Type="bit" Nullable="false" />
         </EntityType>
         <EntityType Name="Favorites">
           <Key>
@@ -131,6 +131,33 @@
           <Property Name="ImageUrl" Type="nvarchar" MaxLength="300" />
           <Property Name="IsActive" Type="bit" Nullable="false" />
         </EntityType>
+        <EntityType Name="ProductPromotionItems">
+          <Key>
+            <PropertyRef Name="ItemId" />
+          </Key>
+          <Property Name="ItemId" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="PromotionId" Type="int" Nullable="false" />
+          <Property Name="ProductId" Type="int" Nullable="false" />
+          <Property Name="DiscountType" Type="nvarchar" MaxLength="20" Nullable="false" />
+          <Property Name="DiscountValue" Type="decimal" Precision="18" Scale="2" Nullable="false" />
+          <Property Name="PromoLimit" Type="int" />
+          <Property Name="SoldPromoCount" Type="int" Nullable="false" />
+          <Property Name="CreatedAt" Type="datetime" Nullable="false" />
+        </EntityType>
+        <EntityType Name="ProductPromotions">
+          <Key>
+            <PropertyRef Name="PromotionId" />
+          </Key>
+          <Property Name="PromotionId" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="Name" Type="nvarchar" MaxLength="200" Nullable="false" />
+          <Property Name="Description" Type="nvarchar" MaxLength="500" />
+          <Property Name="StartDate" Type="datetime" Nullable="false" />
+          <Property Name="EndDate" Type="datetime" Nullable="false" />
+          <Property Name="Priority" Type="int" Nullable="false" />
+          <Property Name="AllowWithCoupon" Type="bit" Nullable="false" />
+          <Property Name="IsActive" Type="bit" Nullable="false" />
+          <Property Name="CreatedAt" Type="datetime" Nullable="false" />
+        </EntityType>
         <EntityType Name="Products">
           <Key>
             <PropertyRef Name="ProductId" />
@@ -139,6 +166,7 @@
           <Property Name="Name" Type="nvarchar" MaxLength="200" Nullable="false" />
           <Property Name="Description" Type="nvarchar(max)" />
           <Property Name="Price" Type="decimal" Precision="18" Scale="2" Nullable="false" />
+          <Property Name="CostPrice" Type="decimal" Precision="18" Scale="2" Nullable="false" />
           <Property Name="DiscountPrice" Type="decimal" Precision="18" Scale="2" />
           <Property Name="ImageUrl" Type="nvarchar" MaxLength="300" />
           <Property Name="Gender" Type="nvarchar" MaxLength="10" />
@@ -518,6 +546,32 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
+        <Association Name="FK_PromoItems_Product">
+          <End Role="Products" Type="Self.Products" Multiplicity="1" />
+          <End Role="ProductPromotionItems" Type="Self.ProductPromotionItems" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Products">
+              <PropertyRef Name="ProductId" />
+            </Principal>
+            <Dependent Role="ProductPromotionItems">
+              <PropertyRef Name="ProductId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_PromoItems_Promotion">
+          <End Role="ProductPromotions" Type="Self.ProductPromotions" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="ProductPromotionItems" Type="Self.ProductPromotionItems" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="ProductPromotions">
+              <PropertyRef Name="PromotionId" />
+            </Principal>
+            <Dependent Role="ProductPromotionItems">
+              <PropertyRef Name="PromotionId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
         <Association Name="FK_UserAddresses_Users">
           <End Role="Users" Type="Self.Users" Multiplicity="1">
             <OnDelete Action="Cascade" />
@@ -542,6 +596,8 @@
           <EntitySet Name="OrderDetails" EntityType="Self.OrderDetails" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="Orders" EntityType="Self.Orders" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="ProductColors" EntityType="Self.ProductColors" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="ProductPromotionItems" EntityType="Self.ProductPromotionItems" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="ProductPromotions" EntityType="Self.ProductPromotions" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="Products" EntityType="Self.Products" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="ProductSizes" EntityType="Self.ProductSizes" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="ProductStyleMappings" EntityType="Self.ProductStyleMappings" Schema="dbo" store:Type="Tables" />
@@ -638,6 +694,14 @@
             <End Role="ProductSizes" EntitySet="ProductSizes" />
             <End Role="ProductVariants" EntitySet="ProductVariants" />
           </AssociationSet>
+          <AssociationSet Name="FK_PromoItems_Product" Association="Self.FK_PromoItems_Product">
+            <End Role="Products" EntitySet="Products" />
+            <End Role="ProductPromotionItems" EntitySet="ProductPromotionItems" />
+          </AssociationSet>
+          <AssociationSet Name="FK_PromoItems_Promotion" Association="Self.FK_PromoItems_Promotion">
+            <End Role="ProductPromotions" EntitySet="ProductPromotions" />
+            <End Role="ProductPromotionItems" EntitySet="ProductPromotionItems" />
+          </AssociationSet>
           <AssociationSet Name="FK_UserAddresses_Users" Association="Self.FK_UserAddresses_Users">
             <End Role="Users" EntitySet="Users" />
             <End Role="UserAddresses" EntitySet="UserAddresses" />
@@ -673,7 +737,7 @@
           <Property Name="UsedCount" Type="Int32" Nullable="false" />
           <Property Name="IsActive" Type="Boolean" Nullable="false" />
           <NavigationProperty Name="Orders" Relationship="Self.FK_Orders_Coupons" FromRole="Coupons" ToRole="Orders" />
-          <Property Name="MaxDiscount" Type="Decimal" Precision="18" Scale="0" />
+          <Property Name="MaxDiscount" Type="Decimal" Precision="18" Scale="2" />
           <Property Name="Note" Type="String" MaxLength="300" FixedLength="false" Unicode="true" />
         </EntityType>
         <EntityType Name="Favorite">
@@ -783,6 +847,8 @@
           <NavigationProperty Name="ProductStyles" Relationship="Self.ProductStyleMappings" FromRole="Products" ToRole="ProductStyles" />
           <NavigationProperty Name="Favorites" Relationship="Self.FK_Favorites_Products" FromRole="Products" ToRole="Favorites" />
           <NavigationProperty Name="ImportReceiptDetails" Relationship="Self.FK_ImportReceiptDetails_Products" FromRole="Products" ToRole="ImportReceiptDetails" />
+          <Property Name="CostPrice" Type="Decimal" Nullable="false" Precision="18" Scale="2" />
+          <NavigationProperty Name="ProductPromotionItems" Relationship="ClothingShopDBModel.FK_PromoItems_Product" FromRole="Product" ToRole="ProductPromotionItem" />
         </EntityType>
         <EntityType Name="ProductSize">
           <Key>
@@ -1291,7 +1357,73 @@
             <End Role="ProductVariants" EntitySet="ProductVariants" />
             <End Role="ImportReceiptDetails" EntitySet="ImportReceiptDetails" />
           </AssociationSet>
+          <EntitySet Name="ProductPromotionItems" EntityType="ClothingShopDBModel.ProductPromotionItem" />
+          <EntitySet Name="ProductPromotions" EntityType="ClothingShopDBModel.ProductPromotion" />
+          <AssociationSet Name="FK_PromoItems_Product" Association="ClothingShopDBModel.FK_PromoItems_Product">
+            <End Role="Product" EntitySet="Products" />
+            <End Role="ProductPromotionItem" EntitySet="ProductPromotionItems" />
+          </AssociationSet>
+          <AssociationSet Name="FK_PromoItems_Promotion" Association="ClothingShopDBModel.FK_PromoItems_Promotion">
+            <End Role="ProductPromotion" EntitySet="ProductPromotions" />
+            <End Role="ProductPromotionItem" EntitySet="ProductPromotionItems" />
+          </AssociationSet>
         </EntityContainer>
+        <EntityType Name="ProductPromotionItem">
+          <Key>
+            <PropertyRef Name="ItemId" />
+          </Key>
+          <Property Name="ItemId" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="PromotionId" Type="Int32" Nullable="false" />
+          <Property Name="ProductId" Type="Int32" Nullable="false" />
+          <Property Name="DiscountType" Type="String" Nullable="false" MaxLength="20" FixedLength="false" Unicode="true" />
+          <Property Name="DiscountValue" Type="Decimal" Nullable="false" Precision="18" Scale="2" />
+          <Property Name="PromoLimit" Type="Int32" />
+          <Property Name="SoldPromoCount" Type="Int32" Nullable="false" />
+          <Property Name="CreatedAt" Type="DateTime" Nullable="false" Precision="3" />
+          <NavigationProperty Name="Product" Relationship="ClothingShopDBModel.FK_PromoItems_Product" FromRole="ProductPromotionItem" ToRole="Product" />
+          <NavigationProperty Name="ProductPromotion" Relationship="ClothingShopDBModel.FK_PromoItems_Promotion" FromRole="ProductPromotionItem" ToRole="ProductPromotion" />
+        </EntityType>
+        <EntityType Name="ProductPromotion">
+          <Key>
+            <PropertyRef Name="PromotionId" />
+          </Key>
+          <Property Name="PromotionId" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="Name" Type="String" Nullable="false" MaxLength="200" FixedLength="false" Unicode="true" />
+          <Property Name="Description" Type="String" MaxLength="500" FixedLength="false" Unicode="true" />
+          <Property Name="StartDate" Type="DateTime" Nullable="false" Precision="3" />
+          <Property Name="EndDate" Type="DateTime" Nullable="false" Precision="3" />
+          <Property Name="Priority" Type="Int32" Nullable="false" />
+          <Property Name="AllowWithCoupon" Type="Boolean" Nullable="false" />
+          <Property Name="IsActive" Type="Boolean" Nullable="false" />
+          <Property Name="CreatedAt" Type="DateTime" Nullable="false" Precision="3" />
+          <NavigationProperty Name="ProductPromotionItems" Relationship="ClothingShopDBModel.FK_PromoItems_Promotion" FromRole="ProductPromotion" ToRole="ProductPromotionItem" />
+        </EntityType>
+        <Association Name="FK_PromoItems_Product">
+          <End Type="ClothingShopDBModel.Product" Role="Product" Multiplicity="1" />
+          <End Type="ClothingShopDBModel.ProductPromotionItem" Role="ProductPromotionItem" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Product">
+              <PropertyRef Name="ProductId" />
+            </Principal>
+            <Dependent Role="ProductPromotionItem">
+              <PropertyRef Name="ProductId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_PromoItems_Promotion">
+          <End Type="ClothingShopDBModel.ProductPromotion" Role="ProductPromotion" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Type="ClothingShopDBModel.ProductPromotionItem" Role="ProductPromotionItem" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="ProductPromotion">
+              <PropertyRef Name="PromotionId" />
+            </Principal>
+            <Dependent Role="ProductPromotionItem">
+              <PropertyRef Name="PromotionId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
       </Schema>
     </edmx:ConceptualModels>
     <!-- C-S mapping content -->
@@ -1403,6 +1535,7 @@
           <EntitySetMapping Name="Products">
             <EntityTypeMapping TypeName="ClothingShopDBModel.Product">
               <MappingFragment StoreEntitySet="Products">
+                <ScalarProperty Name="CostPrice" ColumnName="CostPrice" />
                 <ScalarProperty Name="ProductId" ColumnName="ProductId" />
                 <ScalarProperty Name="Name" ColumnName="Name" />
                 <ScalarProperty Name="Description" ColumnName="Description" />
@@ -1549,6 +1682,35 @@
               <ScalarProperty Name="StyleId" ColumnName="StyleId" />
             </EndProperty>
           </AssociationSetMapping>
+          <EntitySetMapping Name="ProductPromotionItems">
+            <EntityTypeMapping TypeName="ClothingShopDBModel.ProductPromotionItem">
+              <MappingFragment StoreEntitySet="ProductPromotionItems">
+                <ScalarProperty Name="CreatedAt" ColumnName="CreatedAt" />
+                <ScalarProperty Name="SoldPromoCount" ColumnName="SoldPromoCount" />
+                <ScalarProperty Name="PromoLimit" ColumnName="PromoLimit" />
+                <ScalarProperty Name="DiscountValue" ColumnName="DiscountValue" />
+                <ScalarProperty Name="DiscountType" ColumnName="DiscountType" />
+                <ScalarProperty Name="ProductId" ColumnName="ProductId" />
+                <ScalarProperty Name="PromotionId" ColumnName="PromotionId" />
+                <ScalarProperty Name="ItemId" ColumnName="ItemId" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="ProductPromotions">
+            <EntityTypeMapping TypeName="ClothingShopDBModel.ProductPromotion">
+              <MappingFragment StoreEntitySet="ProductPromotions">
+                <ScalarProperty Name="CreatedAt" ColumnName="CreatedAt" />
+                <ScalarProperty Name="IsActive" ColumnName="IsActive" />
+                <ScalarProperty Name="AllowWithCoupon" ColumnName="AllowWithCoupon" />
+                <ScalarProperty Name="Priority" ColumnName="Priority" />
+                <ScalarProperty Name="EndDate" ColumnName="EndDate" />
+                <ScalarProperty Name="StartDate" ColumnName="StartDate" />
+                <ScalarProperty Name="Description" ColumnName="Description" />
+                <ScalarProperty Name="Name" ColumnName="Name" />
+                <ScalarProperty Name="PromotionId" ColumnName="PromotionId" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
         </EntityContainerMapping>
       </Mapping>
     </edmx:Mappings>

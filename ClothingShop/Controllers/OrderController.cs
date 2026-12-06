@@ -83,7 +83,6 @@ namespace ClothingShop.Controllers
             }
             else
             {
-                // Trim dữ liệu nhập mới trước khi kiểm tra
                 model.ReceiverName = (model.ReceiverName ?? "").Trim();
                 model.Phone = (model.Phone ?? "").Trim();
                 model.Province = (model.Province ?? "").Trim();
@@ -97,25 +96,45 @@ namespace ClothingShop.Controllers
                 ModelState.AddModelError("PaymentMethod", "Vui lòng chọn phương thức thanh toán.");
             }
 
-            // Kiểm tra tồn kho
+            // Kiểm tra tồn kho & đồng bộ giá bán trực tiếp từ Pricing Engine
+            decimal subtotal = 0m;
+            decimal couponEligibleSubtotal = 0m;
+
             foreach (var item in cart)
             {
+                ProductVariant variant = null;
+                var prod = db.Products.Find(item.ProductId);
+
                 if (item.ProductVariantId.HasValue)
                 {
-                    var v = db.ProductVariants.Find(item.ProductVariantId.Value);
-                    if (v == null || !v.IsActive || v.Stock < item.Quantity)
+                    variant = db.ProductVariants.Find(item.ProductVariantId.Value);
+                    if (variant == null || !variant.IsActive || variant.Stock < item.Quantity)
                         ModelState.AddModelError("", $"Sản phẩm '{item.ProductName}' ({item.Size} - {item.Color}) không đủ tồn kho.");
                 }
                 else
                 {
-                    var p = db.Products.Find(item.ProductId);
-                    if (p == null || !p.IsActive || p.Stock < item.Quantity)
+                    if (prod == null || !prod.IsActive || prod.Stock < item.Quantity)
                         ModelState.AddModelError("", $"Sản phẩm '{item.ProductName}' không đủ tồn kho.");
+                }
+
+                if (prod != null)
+                {
+                    var priceInfo = PricingService.ResolvePrice(db, prod, variant);
+                    item.UnitPrice = priceInfo.FinalPrice;
+                    decimal lineAmount = item.UnitPrice * item.Quantity;
+                    subtotal += lineAmount;
+
+                    if (priceInfo.AllowWithCoupon)
+                        couponEligibleSubtotal += lineAmount;
+                }
+                else
+                {
+                    subtotal += item.UnitPrice * item.Quantity;
+                    couponEligibleSubtotal += item.UnitPrice * item.Quantity;
                 }
             }
 
-            // Kiểm tra mã khuyến mãi (nếu có nhập)
-            decimal subtotal = _cartService.GetCartTotal();
+            // Kiểm tra mã khuyến mãi (tối đa 1 mã/đơn, tôn trọng AllowWithCoupon và mức trần MaxDiscount)
             decimal shippingFee = subtotal >= 500000m || subtotal == 0 ? 0m : 30000m;
             decimal discountAmount = 0m;
             Coupon validCoupon = null;
@@ -131,16 +150,19 @@ namespace ClothingShop.Controllers
                     ModelState.AddModelError("CouponCode", "Mã giảm giá chưa đến hạn hoặc đã hết hạn.");
                 else if (coupon.UsedCount >= coupon.UsageLimit)
                     ModelState.AddModelError("CouponCode", "Mã giảm giá đã hết lượt sử dụng.");
-                else if (subtotal < coupon.MinOrder)
-                    ModelState.AddModelError("CouponCode", $"Đơn hàng tối thiểu {PriceFormatter.Vnd(coupon.MinOrder)} để dùng mã này.");
+                else if (couponEligibleSubtotal <= 0)
+                    ModelState.AddModelError("CouponCode", "Các sản phẩm khuyến mãi trong giỏ không hỗ trợ áp dụng kèm mã giảm giá.");
+                else if (couponEligibleSubtotal < coupon.MinOrder)
+                    ModelState.AddModelError("CouponCode", $"Tổng tiền sản phẩm đủ điều kiện phải đạt tối thiểu {PriceFormatter.Vnd(coupon.MinOrder)} để dùng mã này.");
                 else
                 {
                     validCoupon = coupon;
-                    decimal discount = Math.Round(subtotal * coupon.DiscountPercent / 100m, 0);
+                    decimal discount = Math.Round(couponEligibleSubtotal * coupon.DiscountPercent / 100m, 0);
                     if (coupon.MaxDiscount.HasValue && coupon.MaxDiscount.Value > 0 && discount > coupon.MaxDiscount.Value)
                     {
                         discount = coupon.MaxDiscount.Value;
                     }
+                    discountAmount = discount;
                 }
             }
 
@@ -198,6 +220,9 @@ namespace ClothingShop.Controllers
                             Quantity = item.Quantity,
                             UnitPrice = item.UnitPrice
                         });
+
+                        // Trừ suất khuyến mãi theo sản phẩm (nếu đang nằm trong chiến dịch Sale)
+                        PricingService.ConsumePromoSlot(db, item.ProductId, item.Quantity);
 
                         if (item.ProductVariantId.HasValue)
                         {
@@ -307,21 +332,18 @@ namespace ClothingShop.Controllers
                 return RedirectToAction("History");
             }
 
-            // 1. Chỉ cho phép yêu cầu hủy khi đơn chưa được xác nhận (Pending)
             if (!string.Equals(order.Status, OrderStatus.Pending, StringComparison.OrdinalIgnoreCase))
             {
                 TempData["Error"] = "Đơn hàng đã được xác nhận hoặc đang giao, không thể gửi yêu cầu hủy.";
                 return RedirectToAction("History");
             }
 
-            // 2. Chặn gửi trùng yêu cầu hủy
             if (!string.IsNullOrEmpty(order.Note) && order.Note.Contains("[YÊU CẦU HỦY"))
             {
                 TempData["Error"] = "Đơn hàng này đã gửi yêu cầu hủy và đang chờ cửa hàng xác nhận.";
                 return RedirectToAction("History");
             }
 
-            // 3. Kiểm tra lý do hủy
             string finalReason = string.Equals(cancelReason, "Khác", StringComparison.OrdinalIgnoreCase)
                 ? (otherReason ?? string.Empty).Trim()
                 : (cancelReason ?? string.Empty).Trim();
@@ -332,7 +354,6 @@ namespace ClothingShop.Controllers
                 return RedirectToAction("History");
             }
 
-            // 4. Phân tách nghiệp vụ đơn Đã thanh toán chuyển khoản vs COD
             bool isPaid = string.Equals(order.PaymentStatus, "Paid", StringComparison.OrdinalIgnoreCase);
             string cancelTag;
 
@@ -351,7 +372,6 @@ namespace ClothingShop.Controllers
                 cancelTag = $"[YÊU CẦU HỦY]: {finalReason}";
             }
 
-            // 5. Ghi nhận yêu cầu vào Note (giữ nguyên Status = Pending để cửa hàng xác nhận)
             string combinedNote = string.IsNullOrWhiteSpace(order.Note)
                 ? cancelTag
                 : $"{order.Note.Trim()} | {cancelTag}";
@@ -371,17 +391,38 @@ namespace ClothingShop.Controllers
 
         private void PopulateCheckoutViewBag(List<CartItemVM> cart)
         {
+            decimal couponEligibleSubtotal = 0m;
+
+            foreach (var item in cart)
+            {
+                var prod = db.Products.Find(item.ProductId);
+                var variant = item.ProductVariantId.HasValue ? db.ProductVariants.Find(item.ProductVariantId.Value) : null;
+                if (prod != null)
+                {
+                    var priceInfo = PricingService.ResolvePrice(db, prod, variant);
+                    item.UnitPrice = priceInfo.FinalPrice;
+                    if (priceInfo.AllowWithCoupon)
+                    {
+                        couponEligibleSubtotal += item.UnitPrice * item.Quantity;
+                    }
+                }
+                else
+                {
+                    couponEligibleSubtotal += item.UnitPrice * item.Quantity;
+                }
+            }
+
             decimal subtotal = _cartService.GetCartTotal();
             decimal shippingFee = subtotal >= 500000m || subtotal == 0 ? 0m : 30000m;
             ViewBag.CartItems = cart;
             ViewBag.SubTotal = subtotal;
+            ViewBag.CouponEligibleSubtotal = couponEligibleSubtotal;
             ViewBag.ShippingFee = shippingFee;
             ViewBag.Total = subtotal + shippingFee;
 
-            // Truyền danh sách mã khuyến mãi sang View
+            DateTime today = DateTime.Today;
             ViewBag.Coupons = db.Coupons
-                .OrderByDescending(c => c.DiscountPercent)
-                .ThenBy(c => c.EndDate)
+                .Where(c => c.IsActive && c.StartDate <= today && c.EndDate >= today && c.UsedCount < c.UsageLimit)
                 .ToList();
         }
 

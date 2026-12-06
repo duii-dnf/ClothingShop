@@ -1,0 +1,97 @@
+﻿@model ClothingShop.Models.ProductPromotion
+@{
+    ViewBag.Title = "Chỉnh sửa chiến dịch khuyến mãi";
+    bool isRunningMode = ViewBag.IsRunningMode == true;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-0">Chỉnh sửa chiến dịch: @Model.Name</h3>
+        @if (isRunningMode)
+        {
+            <small class="text-warning fw-semibold">
+                <i class="bi bi-lock-fill me-1"></i>Chiến dịch đang chạy: khóa thời gian bắt đầu, vẫn cho phép gia hạn thời gian kết thúc và bổ sung thêm sản phẩm mới.
+            </small>
+        }
+    </div>
+    <div class="d-flex gap-2">
+        <a href="@Url.Action("ManageItems", new { id = Model.PromotionId })" class="btn btn-dark btn-sm rounded-pill px-3">Quản lý sản phẩm</a>
+        <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại</a>
+    </div>
+</div>
+
+<div class="card border-0 rounded-4 shadow-sm col-lg-8">
+    <div class="card-body p-4">
+        @using (Html.BeginForm("Edit", "Promotion", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            @Html.HiddenFor(m => m.PromotionId)
+
+            if (!ViewData.ModelState.IsValid)
+            {
+                @Html.ValidationSummary(false, "", new { @class = "alert alert-danger py-2 small rounded-3" })
+            }
+
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label class="form-label fw-semibold">Tên chiến dịch khuyến mãi <span class="text-danger">*</span></label>
+                    @Html.TextBoxFor(m => m.Name, new { @class = "form-control", required = "required" })
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Độ ưu tiên</label>
+                    @Html.TextBoxFor(m => m.Priority, new { @class = "form-control", type = "number", min = "1", max = "100" })
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Thời gian bắt đầu</label>
+                    @if (isRunningMode)
+                    {
+                        <input type="hidden" name="StartDate" value="@Model.StartDate.ToString("yyyy-MM-ddTHH:mm")" />
+                        <input type="datetime-local" value="@Model.StartDate.ToString("yyyy-MM-ddTHH:mm")" class="form-control bg-light text-muted" disabled />
+                    }
+                    else
+                    {
+                        <input type="datetime-local" name="StartDate" value="@Model.StartDate.ToString("yyyy-MM-ddTHH:mm")" class="form-control" required />
+                    }
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Thời gian kết thúc <span class="text-danger">*</span></label>
+                    <input type="datetime-local" name="EndDate" value="@Model.EndDate.ToString("yyyy-MM-ddTHH:mm")" class="form-control" required />
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label fw-semibold">Mô tả chiến dịch</label>
+                    @Html.TextAreaFor(m => m.Description, new { @class = "form-control", rows = 2, maxlength = "500" })
+                </div>
+
+                <div class="col-md-6">
+                    <div class="form-check form-switch">
+                        @Html.CheckBoxFor(m => m.AllowWithCoupon, new { @class = "form-check-input", id = "chkCoupon" })
+                        <label class="form-check-label fw-semibold" for="chkCoupon">Cho phép dùng kèm Voucher đơn hàng</label>
+                    </div>
+                </div>
+
+                @if (!isRunningMode)
+                {
+                    <div class="col-md-6">
+                        <div class="form-check form-switch">
+                            @Html.CheckBoxFor(m => m.IsActive, new { @class = "form-check-input", id = "chkActive" })
+                            <label class="form-check-label fw-semibold" for="chkActive">Kích hoạt chiến dịch</label>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    @Html.HiddenFor(m => m.IsActive)
+                }
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-dark rounded-pill px-4 fw-semibold">Lưu thay đổi</button>
+                <a href="@Url.Action("Index")" class="btn btn-outline-secondary rounded-pill px-4">Hủy</a>
+            </div>
+        }
+    </div>
+</div>
