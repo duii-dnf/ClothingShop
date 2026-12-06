@@ -23,6 +23,7 @@ namespace ClothingShop.Models
             this.ProductStyles = new HashSet<ProductStyle>();
             this.Favorites = new HashSet<Favorite>();
             this.ImportReceiptDetails = new HashSet<ImportReceiptDetail>();
+            this.ProductPromotionItems = new HashSet<ProductPromotionItem>();
         }
     
         public int ProductId { get; set; }
@@ -40,6 +41,7 @@ namespace ClothingShop.Models
         public bool IsActive { get; set; }
         public System.DateTime CreatedAt { get; set; }
         public int CategoryId { get; set; }
+        public decimal CostPrice { get; set; }
     
         public virtual Category Category { get; set; }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
@@ -54,5 +56,7 @@ namespace ClothingShop.Models
         public virtual ICollection<Favorite> Favorites { get; set; }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<ImportReceiptDetail> ImportReceiptDetails { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<ProductPromotionItem> ProductPromotionItems { get; set; }
     }
 }

@@ -31,6 +31,10 @@
         <AssociationConnector Association="ClothingShopDBModel.FK_ProductVariants_ProductSizes" ManuallyRouted="false" />
         <AssociationConnector Association="ClothingShopDBModel.FK_UserAddresses_Users" ManuallyRouted="false" />
         <AssociationConnector Association="ClothingShopDBModel.ProductStyleMappings" ManuallyRouted="false" />
+        <EntityTypeShape EntityType="ClothingShopDBModel.ProductPromotionItem" Width="1.5" PointX="7.625" PointY="2.125" />
+        <EntityTypeShape EntityType="ClothingShopDBModel.ProductPromotion" Width="1.5" PointX="5.375" PointY="1" />
+        <AssociationConnector Association="ClothingShopDBModel.FK_PromoItems_Product" />
+        <AssociationConnector Association="ClothingShopDBModel.FK_PromoItems_Promotion" />
       </Diagram>
     </edmx:Diagrams>
   </edmx:Designer>

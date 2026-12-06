@@ -1,0 +1,310 @@
+﻿@model ClothingShop.Models.ProductPromotion
+@using ClothingShop.Models
+@using ClothingShop.Services
+@{
+    ViewBag.Title = "Sản phẩm trong chiến dịch - " + Model.Name;
+    bool isRunning = ViewBag.IsRunning == true;
+    bool isEnded = ViewBag.IsEnded == true;
+    var availableProducts = ViewBag.AvailableProducts as List<Product> ?? new List<Product>();
+    var categories = ViewBag.Categories as List<Category> ?? new List<Category>();
+    var items = Model.ProductPromotionItems != null
+        ? Model.ProductPromotionItems.OrderByDescending(i => i.ItemId).ToList()
+        : new List<ProductPromotionItem>();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">@Model.Name</h3>
+        <div class="small text-muted">
+            Hiệu lực: <strong>@Model.StartDate.ToString("dd/MM/yyyy HH:mm")</strong> &rarr; <strong>@Model.EndDate.ToString("dd/MM/yyyy HH:mm")</strong>
+            &bull;
+            @if (isEnded)
+            {
+                <span class="badge bg-danger rounded-pill">Đã kết thúc</span>
+            }
+            else if (isRunning)
+            {
+                <span class="badge bg-success rounded-pill">Đang chạy (Được phép thêm SP mới &amp; điều chỉnh suất)</span>
+            }
+            else
+            {
+                <span class="badge bg-primary rounded-pill">Sắp diễn ra</span>
+            }
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        @if (!isEnded)
+        {
+            <a href="@Url.Action("Edit", new { id = Model.PromotionId })" class="btn btn-outline-primary btn-sm rounded-pill px-3">Sửa chiến dịch</a>
+        }
+        <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại danh sách</a>
+    </div>
+</div>
+
+<!-- Khung Gán sản phẩm / Danh mục vào chiến dịch (Mở cả khi chiến dịch đang chạy) -->
+@if (!isEnded)
+{
+    <div class="card border-0 rounded-4 shadow-sm mb-4">
+        <div class="card-header bg-dark text-white fw-bold py-3">
+            <i class="bi bi-plus-circle-fill text-warning me-2"></i>Thêm sản phẩm / Danh mục vào chiến dịch
+        </div>
+        <div class="card-body p-4">
+            @using (Html.BeginForm("AddItem", "Promotion", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="promotionId" value="@Model.PromotionId" />
+
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Chọn 1 sản phẩm lẻ</label>
+                        <select name="productId" id="selProduct" class="form-select form-select-sm">
+                            <option value="">-- Chọn sản phẩm (hoặc chọn danh mục bên cạnh) --</option>
+                            @foreach (var p in availableProducts)
+                            {
+                                <option value="@p.ProductId"
+                                        data-price="@((long)p.Price)"
+                                        data-cost="@((long)p.CostPrice)">
+                                    [SP#@p.ProductId] @p.Name (Gốc: @PriceFormatter.Vnd(p.Price) | Vốn: @PriceFormatter.Vnd(p.CostPrice))
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Hoặc thêm cả Danh mục</label>
+                        <select name="categoryId" id="selCategory" class="form-select form-select-sm">
+                            <option value="">-- Áp dụng theo danh mục --</option>
+                            @foreach (var c in categories.Where(x => x.ParentId == null))
+                            {
+                                <option value="@c.CategoryId">@c.Name (Toàn bộ nhóm)</option>
+                                foreach (var ch in categories.Where(x => x.ParentId == c.CategoryId))
+                                {
+                                    <option value="@ch.CategoryId">&nbsp;&nbsp;&rsaquo; @ch.Name</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold">Hình thức giảm <span class="text-danger">*</span></label>
+                        <select name="discountType" id="selDiscountType" class="form-select form-select-sm" required>
+                            <option value="Percent">Giảm theo %</option>
+                            <option value="FixedAmount">Giảm tiền cố định (đ)</option>
+                            <option value="FixedPrice">Đồng giá bán (đ)</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold" id="lblDiscountVal">Mức giảm (%) <span class="text-danger">*</span></label>
+                        <input type="number" name="discountValue" id="inpDiscountVal" value="15" min="1" step="1" class="form-control form-control-sm" required />
+                    </div>
+
+                    <div class="col-md-1">
+                        <label class="form-label small fw-semibold" title="Để trống = không giới hạn">Số suất</label>
+                        <input type="number" name="promoLimit" min="1" class="form-control form-control-sm" placeholder="∞" />
+                    </div>
+                </div>
+
+                <!-- Khung xem trước tính giá & cảnh báo bán dưới giá vốn -->
+                <div id="promoPreviewBox" class="alert alert-light border rounded-3 py-2 px-3 small mt-3 mb-2 d-none"></div>
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="allowBelowCost" value="true" id="chkAllowBelowCost" />
+                        <label class="form-check-label small text-danger fw-semibold" for="chkAllowBelowCost">
+                            Xác nhận cho phép bán dưới giá vốn (chỉ tick nếu cố ý xả hàng lỗ)
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-dark btn-sm rounded-pill px-4 fw-semibold">
+                        <i class="bi bi-check2-circle me-1"></i>Thêm vào chiến dịch
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<!-- Bảng sản phẩm đang nằm trong chiến dịch -->
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+    <div class="card-header bg-white fw-bold py-3 px-4 d-flex justify-content-between align-items-center">
+        <span>Danh sách sản phẩm áp dụng (@items.Count sản phẩm)</span>
+        <small class="text-muted fw-normal">Hết suất khuyến mãi sẽ tự động quay về giá gốc</small>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-uppercase">
+                <tr>
+                    <th class="ps-4">Sản phẩm</th>
+                    <th class="text-end">Giá gốc / Vốn</th>
+                    <th class="text-center">Mức giảm</th>
+                    <th class="text-end">Giá sau giảm</th>
+                    <th class="text-center">Suất đã bán / Giới hạn</th>
+                    <th class="text-end pe-4">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!items.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-5">Chưa có sản phẩm nào trong chiến dịch này.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var it in items)
+                    {
+                        decimal origPrice = it.Product != null ? it.Product.Price : 0m;
+                        decimal costPrice = it.Product != null ? it.Product.CostPrice : 0m;
+                        decimal salePrice = PricingService.CalculateSalePrice(origPrice, it.DiscountType, it.DiscountValue);
+                        bool isBelowCost = costPrice > 0 && salePrice < costPrice;
+                        bool isSoldOutSlot = it.PromoLimit.HasValue && it.SoldPromoCount >= it.PromoLimit.Value;
+
+                        string discountLabel = it.DiscountType == "Percent"
+                            ? "-" + ((long)it.DiscountValue) + "%"
+                            : it.DiscountType == "FixedAmount"
+                                ? "-" + PriceFormatter.Vnd(it.DiscountValue)
+                                : "Đồng giá " + PriceFormatter.Vnd(it.DiscountValue);
+
+                        <tr>
+                            <td class="ps-4">
+                                <div class="fw-semibold">@(it.Product != null ? it.Product.Name : "SP #" + it.ProductId)</div>
+                                <small class="text-muted">@(it.Product != null && it.Product.Category != null ? it.Product.Category.Name : "-")</small>
+                            </td>
+                            <td class="text-end small">
+                                <div class="fw-semibold">@PriceFormatter.Vnd(origPrice)</div>
+                                <div class="text-muted">Vốn: @PriceFormatter.Vnd(costPrice)</div>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-danger rounded-pill px-3">@discountLabel</span>
+                            </td>
+                            <td class="text-end">
+                                <div class="fw-bold text-danger fs-6">@PriceFormatter.Vnd(salePrice)</div>
+                                @if (isBelowCost)
+                                {
+                                    <span class="badge bg-warning text-dark rounded-pill">Dưới giá vốn</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <span class="fw-bold">@it.SoldPromoCount</span> /
+                                <span>@(it.PromoLimit.HasValue ? it.PromoLimit.Value.ToString() : "∞")</span>
+                                <div class="mt-1">
+                                    @if (isSoldOutSlot)
+                                    {
+                                        <span class="badge bg-secondary rounded-pill">Hết suất sale</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success bg-opacity-10 text-success border border-success rounded-pill">Còn suất</span>
+                                    }
+                                </div>
+                            </td>
+                            <td class="text-end pe-4 text-nowrap">
+                                @if (!isEnded)
+                                {
+                                    using (Html.BeginForm("UpdateItemLimit", "Promotion", FormMethod.Post, new { @class = "d-inline-flex gap-1 align-items-center" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="itemId" value="@it.ItemId" />
+                                        <input type="number" name="promoLimit" value="@it.PromoLimit" min="@Math.Max(1, it.SoldPromoCount)"
+                                               class="form-control form-control-sm text-center" style="width: 85px;" placeholder="∞" title="Giới hạn suất" />
+                                        <button type="submit" class="btn btn-outline-dark btn-sm rounded-pill px-2">Lưu suất</button>
+                                    }
+
+                                    if (it.SoldPromoCount == 0)
+                                    {
+                                        using (Html.BeginForm("RemoveItem", "Promotion", FormMethod.Post, new { @class = "d-inline ms-1" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="itemId" value="@it.ItemId" />
+                                            <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-2"
+                                                    onclick="return confirm('Gỡ sản phẩm này khỏi chiến dịch?');">
+                                                Gỡ
+                                            </button>
+                                        }
+                                    }
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (!isEnded)
+{
+    @section scripts {
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                var selProduct = document.getElementById('selProduct');
+                var selCategory = document.getElementById('selCategory');
+                var selType = document.getElementById('selDiscountType');
+                var inpVal = document.getElementById('inpDiscountVal');
+                var lblVal = document.getElementById('lblDiscountVal');
+                var previewBox = document.getElementById('promoPreviewBox');
+
+                function formatVnd(n = 0) {
+                    return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '₫';
+                }
+
+                function updatePreview() {
+                    if (!(selType instanceof HTMLSelectElement) || !(inpVal instanceof HTMLInputElement)) return;
+                    var type = selType.value;
+
+                    if (lblVal) {
+                        lblVal.textContent = type === 'Percent' ? 'Mức giảm (%) *'
+                            : type === 'FixedAmount' ? 'Số tiền giảm (VNĐ) *'
+                            : 'Đồng giá bán (VNĐ) *';
+                    }
+                    inpVal.step = (type === 'Percent') ? '1' : '1000';
+
+                    if (!(selProduct instanceof HTMLSelectElement) || !previewBox) return;
+                    var opt = selProduct.options[selProduct.selectedIndex];
+                    if (!opt || !opt.value) {
+                        previewBox.classList.add('d-none');
+                        return;
+                    }
+
+                    var origPrice = Number(opt.getAttribute('data-price')) || 0;
+                    var costPrice = Number(opt.getAttribute('data-cost')) || 0;
+                    var dVal = Number(inpVal.value) || 0;
+                    var salePrice = origPrice;
+
+                    if (type === 'Percent') {
+                        salePrice = Math.round((origPrice * (100 - dVal) / 100) / 1000) * 1000;
+                    } else if (type === 'FixedAmount') {
+                        salePrice = Math.max(0, origPrice - dVal);
+                    } else if (type === 'FixedPrice') {
+                        salePrice = Math.max(0, Math.min(origPrice, dVal));
+                    }
+
+                    previewBox.classList.remove('d-none', 'alert-light', 'alert-danger', 'alert-success');
+                    if (costPrice > 0 && salePrice < costPrice) {
+                        previewBox.classList.add('alert-danger');
+                        previewBox.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i><strong>CẢNH BÁO BÁN LỖ:</strong> Giá sau giảm <strong>' + formatVnd(salePrice) + '</strong> thấp hơn Giá vốn nhập <strong>' + formatVnd(costPrice) + '</strong>!';
+                    } else {
+                        previewBox.classList.add('alert-success');
+                        previewBox.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>Xem trước: Giá gốc <strong>' + formatVnd(origPrice) + '</strong> &rarr; Giá sau giảm <strong class="text-danger">' + formatVnd(salePrice) + '</strong> (Giá vốn: ' + formatVnd(costPrice) + ').';
+                    }
+                }
+
+                if (selProduct instanceof HTMLSelectElement && selCategory instanceof HTMLSelectElement) {
+                    selProduct.addEventListener('change', function () {
+                        if (selProduct.value) selCategory.selectedIndex = 0;
+                        updatePreview();
+                    });
+                    selCategory.addEventListener('change', function () {
+                        if (selCategory.value) selProduct.selectedIndex = 0;
+                        updatePreview();
+                    });
+                }
+
+                if (selType) selType.addEventListener('change', updatePreview);
+                if (inpVal) inpVal.addEventListener('input', updatePreview);
+                updatePreview();
+            });
+        </script>
+    }
+}

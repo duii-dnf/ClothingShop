@@ -116,8 +116,13 @@ namespace ClothingShop.Areas.Admin.Controllers
             if (product.Price <= 0)
                 ModelState.AddModelError("Price", "Giá sản phẩm phải lớn hơn 0.");
 
-            if (product.DiscountPrice.HasValue && (product.DiscountPrice.Value <= 0 || product.DiscountPrice.Value >= product.Price))
-                ModelState.AddModelError("DiscountPrice", "Giá khuyến mãi phải lớn hơn 0 và nhỏ hơn giá gốc.");
+            if (product.CostPrice < 0)
+                ModelState.AddModelError("CostPrice", "Giá vốn không được âm.");
+            if (product.CostPrice > product.Price)
+                ModelState.AddModelError("CostPrice", "Giá vốn không nên lớn hơn giá niêm yết.");
+
+            // Không nhập cứng giá khuyến mãi ở bảng sản phẩm — sẽ chạy theo Chiến dịch khuyến mãi
+            product.DiscountPrice = null;
 
             if (product.Stock < 0)
                 ModelState.AddModelError("Stock", "Số lượng tồn kho không được âm.");
@@ -193,8 +198,13 @@ namespace ClothingShop.Areas.Admin.Controllers
             if (product.Price <= 0)
                 ModelState.AddModelError("Price", "Giá sản phẩm phải lớn hơn 0.");
 
-            if (product.DiscountPrice.HasValue && (product.DiscountPrice.Value <= 0 || product.DiscountPrice.Value >= product.Price))
-                ModelState.AddModelError("DiscountPrice", "Giá khuyến mãi phải lớn hơn 0 và nhỏ hơn giá gốc.");
+            if (product.CostPrice < 0)
+                ModelState.AddModelError("CostPrice", "Giá vốn không được âm.");
+            if (product.CostPrice > product.Price)
+                ModelState.AddModelError("CostPrice", "Giá vốn không nên lớn hơn giá niêm yết.");
+
+            // Không nhập cứng giá khuyến mãi ở bảng sản phẩm — sẽ chạy theo Chiến dịch khuyến mãi
+            product.DiscountPrice = null;
 
             if (product.Stock < 0)
                 ModelState.AddModelError("Stock", "Số lượng tồn kho không được âm.");
@@ -220,7 +230,7 @@ namespace ClothingShop.Areas.Admin.Controllers
                 existing.Name = product.Name;
                 existing.Description = product.Description;
                 existing.Price = product.Price;
-                existing.DiscountPrice = product.DiscountPrice;
+                existing.CostPrice = product.CostPrice;
                 existing.Gender = product.Gender;
                 existing.IsNew = product.IsNew;
                 existing.IsFeatured = product.IsFeatured;

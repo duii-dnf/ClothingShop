@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
 using System.Web.Mvc;
@@ -71,27 +72,70 @@ namespace ClothingShop.Controllers
             if (!string.IsNullOrEmpty(cleanGender))
                 query = query.Where(p => p.Gender == cleanGender);
 
-            if (minPrice.HasValue)
-                query = query.Where(p => ((p.DiscountPrice.HasValue && p.DiscountPrice.Value < p.Price) ? p.DiscountPrice.Value : p.Price) >= minPrice.Value);
-
-            if (maxPrice.HasValue)
-                query = query.Where(p => ((p.DiscountPrice.HasValue && p.DiscountPrice.Value < p.Price) ? p.DiscountPrice.Value : p.Price) <= maxPrice.Value);
-
             if (onSale == true)
-                query = query.Where(p => p.DiscountPrice.HasValue && p.DiscountPrice.Value < p.Price);
+            {
+                DateTime now = DateTime.Now;
+                var activePromoIds = db.ProductPromotionItems
+                    .Where(i => i.ProductPromotion.IsActive
+                             && i.ProductPromotion.StartDate <= now
+                             && i.ProductPromotion.EndDate >= now
+                             && (!i.PromoLimit.HasValue || i.SoldPromoCount < i.PromoLimit.Value))
+                    .Select(i => i.ProductId)
+                    .Distinct()
+                    .ToList();
+
+                query = query.Where(p => activePromoIds.Contains(p.ProductId));
+            }
 
             if (isNew == true)
                 query = query.Where(p => p.IsNew);
 
-            query = ProductSorting.Apply(query, currentSort);
-
             int pageSize = 12;
             int pageNumber = (page.HasValue && page.Value > 0) ? page.Value : 1;
-            int totalItems = query.Count();
-            int totalPages = (int)Math.Ceiling((double)totalItems / pageSize);
-            if (totalPages > 0 && pageNumber > totalPages) pageNumber = totalPages;
+            int totalItems;
+            int totalPages;
+            List<Product> products;
 
-            var products = query.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList();
+            // Nếu lọc theo khoảng giá hoặc sắp xếp theo giá -> tính giá khuyến mãi động trước khi lọc/sắp xếp
+            if (minPrice.HasValue || maxPrice.HasValue || currentSort == "price_asc" || currentSort == "price_desc")
+            {
+                var candidates = query.ToList();
+                PricingService.ApplyDynamicPricesForDisplay(db, candidates);
+
+                IEnumerable<Product> filtered = candidates;
+                if (minPrice.HasValue)
+                    filtered = filtered.Where(p => (p.DiscountPrice ?? p.Price) >= minPrice.Value);
+                if (maxPrice.HasValue)
+                    filtered = filtered.Where(p => (p.DiscountPrice ?? p.Price) <= maxPrice.Value);
+
+                if (currentSort == "price_asc")
+                    filtered = filtered.OrderBy(p => p.DiscountPrice ?? p.Price).ThenByDescending(p => p.ProductId);
+                else if (currentSort == "price_desc")
+                    filtered = filtered.OrderByDescending(p => p.DiscountPrice ?? p.Price).ThenByDescending(p => p.ProductId);
+                else if (currentSort == "name_asc")
+                    filtered = filtered.OrderBy(p => p.Name);
+                else if (currentSort == "name_desc")
+                    filtered = filtered.OrderByDescending(p => p.Name);
+                else
+                    filtered = filtered.OrderByDescending(p => p.CreatedAt).ThenByDescending(p => p.ProductId);
+
+                var finalList = filtered.ToList();
+                totalItems = finalList.Count;
+                totalPages = (int)Math.Ceiling((double)totalItems / pageSize);
+                if (totalPages > 0 && pageNumber > totalPages) pageNumber = totalPages;
+
+                products = finalList.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList();
+            }
+            else
+            {
+                query = ProductSorting.Apply(query, currentSort);
+                totalItems = query.Count();
+                totalPages = (int)Math.Ceiling((double)totalItems / pageSize);
+                if (totalPages > 0 && pageNumber > totalPages) pageNumber = totalPages;
+
+                products = query.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList();
+                PricingService.ApplyDynamicPricesForDisplay(db, products);
+            }
 
             // Đếm số sản phẩm theo từng danh mục cấp 1 (gồm cả con) và cấp 2
             var directCounts = db.Products
@@ -99,7 +143,7 @@ namespace ClothingShop.Controllers
                 .GroupBy(p => p.CategoryId)
                 .ToDictionary(g => g.Key, g => g.Count());
 
-            var categoryCounts = new System.Collections.Generic.Dictionary<int, int>();
+            var categoryCounts = new Dictionary<int, int>();
             foreach (var cat in allCategories)
             {
                 if (cat.ParentId == null)
@@ -183,6 +227,11 @@ namespace ClothingShop.Controllers
                     .ToList());
             }
 
+            var priceInfo = PricingService.ResolvePrice(db, product);
+            product.DiscountPrice = priceInfo.HasPromotion ? (decimal?)priceInfo.FinalPrice : null;
+            PricingService.ApplyDynamicPricesForDisplay(db, relatedProducts);
+
+            ViewBag.PriceInfo = priceInfo;
             ViewBag.ParentCategory = parentCategory;
             ViewBag.RelatedProducts = relatedProducts;
             return View(product);

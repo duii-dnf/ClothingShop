@@ -79,7 +79,6 @@ namespace ClothingShop.Areas.Admin.Controllers
         }
 
         // POST: Admin/Order/UpdateStatus
-        // POST: Admin/Order/UpdateStatus
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult UpdateStatus(int id, string status, string paymentStatus = null)
@@ -148,10 +147,12 @@ namespace ClothingShop.Areas.Admin.Controllers
                         coupon.UsedCount -= 1;
                 }
 
-                // Hoàn tồn kho & ghi log
+                // Hoàn tồn kho, hoàn suất khuyến mãi sản phẩm & ghi log
                 var staff = SessionHelper.GetCurrentUser(Session);
                 foreach (var detail in order.OrderDetails)
                 {
+                    PricingService.RefundPromoSlot(db, detail.ProductId, detail.Quantity);
+
                     if (detail.ProductVariantId.HasValue)
                     {
                         var variant = db.ProductVariants.Find(detail.ProductVariantId.Value);

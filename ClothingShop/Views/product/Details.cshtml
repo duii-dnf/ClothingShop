@@ -1,12 +1,16 @@
 @model ClothingShop.Models.Product
+@using System.Collections.Generic
 @using ClothingShop.Models
 @using ClothingShop.Services
 @{
     ViewBag.Title = Model.Name;
-    bool hasSale = Model.DiscountPrice.HasValue && Model.DiscountPrice.Value < Model.Price;
-    decimal baseEffectivePrice = hasSale ? Model.DiscountPrice.Value : Model.Price;
-    int salePct = hasSale && Model.Price > 0 ? (int)Math.Round((1m - Model.DiscountPrice.Value / Model.Price) * 100m) : 0;
-    decimal saving = hasSale ? (Model.Price - Model.DiscountPrice.Value) : 0m;
+    var priceInfo = ViewBag.PriceInfo as ProductPriceResult;
+    var parentCategory = ViewBag.ParentCategory as Category;
+    var relatedProducts = ViewBag.RelatedProducts as List<Product> ?? new List<Product>();
+
+    var favIds = Session["FavIds"] as List<int>;
+    bool isFav = favIds != null && favIds.Contains(Model.ProductId);
+    string currentUrl = Request.RawUrl;
 
     string img = string.IsNullOrEmpty(Model.ImageUrl)
         ? Url.Content("~/Content/images/products/default.jpg")
@@ -15,17 +19,29 @@
             : Url.Content("~/Content/images/products/" + Model.ImageUrl));
 
     var variants = Model.ProductVariants != null
-        ? Model.ProductVariants.Where(v => v.IsActive).OrderByDescending(v => v.Stock > 0).ThenBy(v => v.VariantId).ToList()
+        ? Model.ProductVariants.Where(v => v.IsActive).OrderBy(v => v.VariantId).ToList()
         : new List<ProductVariant>();
+
     var firstAvailable = variants.FirstOrDefault(v => v.Stock > 0) ?? variants.FirstOrDefault();
 
+    bool hasCampaignSale = priceInfo != null && priceInfo.HasPromotion;
+    bool hasFallbackSale = !hasCampaignSale && Model.DiscountPrice.HasValue && Model.DiscountPrice.Value < Model.Price;
+    bool hasSale = hasCampaignSale || hasFallbackSale;
+
     Func<ProductVariant, decimal> getVariantOriginalPrice = v =>
-    (v != null && v.Price.HasValue) ? v.Price.Value : Model.Price;
+        (v != null && v.Price.HasValue && v.Price.Value > 0) ? v.Price.Value : Model.Price;
 
     Func<ProductVariant, decimal> getVariantSalePrice = v =>
     {
         decimal orig = getVariantOriginalPrice(v);
-        if (!hasSale || Model.Price <= 0) return orig;
+        if (!hasSale) return orig;
+
+        if (hasCampaignSale && priceInfo != null)
+        {
+            return PricingService.CalculateSalePrice(orig, priceInfo.DiscountType, priceInfo.DiscountValue);
+        }
+
+        if (Model.Price <= 0) return orig;
         if (orig == Model.Price) return Model.DiscountPrice.Value;
         return Math.Round((orig * Model.DiscountPrice.Value / Model.Price) / 1000m, 0) * 1000m;
     };
@@ -34,129 +50,149 @@
     decimal initialPrice = getVariantSalePrice(firstAvailable);
     bool initialHasDiscount = initialPrice < initialOriginalPrice;
     decimal initialSaving = initialHasDiscount ? (initialOriginalPrice - initialPrice) : 0m;
-    int initialMaxStock = firstAvailable != null ? Math.Max(1, firstAvailable.Stock) : Math.Max(1, Model.Stock);
+    int initialSalePct = (initialHasDiscount && initialOriginalPrice > 0)
+        ? (int)Math.Round((1m - initialPrice / initialOriginalPrice) * 100m)
+        : 0;
 
-    var related = ViewBag.RelatedProducts as List<Product> ?? new List<Product>();
-    var favIds = Session["FavIds"] as List<int>;
-    bool isFav = favIds != null && favIds.Contains(Model.ProductId);
+    int totalStock = variants.Any() ? variants.Sum(v => Math.Max(0, v.Stock)) : Math.Max(0, Model.Stock);
+    int initialMaxStock = firstAvailable != null ? Math.Max(1, firstAvailable.Stock) : Math.Max(1, Model.Stock);
+    bool isOutOfStockAll = totalStock <= 0;
 }
 
 <div class="container py-4">
     <!-- Breadcrumb -->
     <nav aria-label="breadcrumb" class="mb-4">
-        <ol class="breadcrumb small">
+        <ol class="breadcrumb small mb-0">
             <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")" class="text-decoration-none text-muted">Trang chủ</a></li>
             <li class="breadcrumb-item"><a href="@Url.Action("Index", "Product")" class="text-decoration-none text-muted">Cửa hàng</a></li>
+            @if (parentCategory != null)
+            {
+                <li class="breadcrumb-item">
+                    <a href="@Url.Action("Index", "Product", new { parentCategoryId = parentCategory.CategoryId })" class="text-decoration-none text-muted">
+                        @parentCategory.Name
+                    </a>
+                </li>
+            }
             @if (Model.Category != null)
             {
                 <li class="breadcrumb-item">
-                    <a href="@Url.Action("Index", "Product", new { categoryId = Model.CategoryId })" class="text-decoration-none text-muted">
+                    <a href="@Url.Action("Index", "Product", new { categoryId = Model.Category.CategoryId })" class="text-decoration-none text-muted">
                         @Model.Category.Name
                     </a>
                 </li>
             }
-            <li class="breadcrumb-item active text-dark fw-semibold">@Model.Name</li>
+            <li class="breadcrumb-item active text-dark fw-semibold" aria-current="page">@Model.Name</li>
         </ol>
     </nav>
 
-    <!-- Chi tiết sản phẩm Editorial Split -->
-    <div class="bg-white rounded-4 shadow-sm p-3 p-md-4 mb-5">
+    <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 mb-5">
         <div class="row g-4 g-lg-5 align-items-start">
-            <!-- Ảnh sản phẩm tỉ lệ 3:4 -->
-            <div class="col-md-5">
-                <div class="position-relative rounded-4 overflow-hidden product-img-wrap shadow-sm">
-                    <img src="@img" alt="@Model.Name" class="w-100 h-100 d-block" style="object-fit: cover; object-position: center;" />
-                    <div class="position-absolute top-0 start-0 p-3 d-flex gap-2">
-                        @if (hasSale && salePct > 0)
-                        {
-                            <span class="badge bg-danger rounded-pill px-3 py-2 fw-bold">-@salePct%</span>
-                        }
+            <!-- Cột trái: Ảnh sản phẩm căn giữa chuẩn khung 3:4 -->
+            <div class="col-lg-5">
+                <div class="position-relative rounded-4 overflow-hidden product-img-wrap product-detail-img shadow-sm">
+                    <img src="@img" alt="@Model.Name"
+                         class="w-100 h-100 d-block"
+                         style="object-fit: cover; object-position: center;"
+                         onerror="this.src='@Url.Content("~/Content/images/products/default.jpg")'" />
+
+                    <div class="position-absolute top-0 start-0 p-3 d-flex flex-column gap-2">
+                        <span id="imageSaleBadge" class="badge bg-danger rounded-pill px-3 py-2 fw-bold @(initialHasDiscount && initialSalePct > 0 ? "" : "d-none")">
+                            -@initialSalePct%
+                        </span>
                         @if (Model.IsNew)
                         {
-                            <span class="badge bg-obsidian rounded-pill px-3 py-2">NEW DROP</span>
+                            <span class="badge bg-dark rounded-pill px-3 py-2 fw-bold">NEW DROP</span>
                         }
                     </div>
                 </div>
             </div>
 
-            <!-- Thông tin & Form Mua Hàng (POST thuần, không dùng AJAX) -->
-            <div class="col-md-7">
-                <div class="d-flex flex-wrap gap-2 mb-2">
-                    @if (Model.Category != null)
-                    {
-                        <span class="badge bg-obsidian rounded-pill px-3 py-2">@Model.Category.Name</span>
-                    }
+            <!-- Cột phải: Thông tin & Chọn biến thể -->
+            <div class="col-lg-7">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                     @if (!string.IsNullOrEmpty(Model.Gender))
                     {
-                        <span class="badge bg-light text-dark border rounded-pill px-3 py-2">@Model.Gender</span>
+                        <span class="badge bg-light text-dark border rounded-pill px-3 py-1 fw-semibold">@Model.Gender</span>
                     }
-                    @if (Model.ProductStyles != null)
+                    @if (Model.Category != null)
                     {
-                        foreach (var st in Model.ProductStyles)
-                        {
-                            <span class="badge badge-lime rounded-pill px-3 py-2 fw-semibold">#@st.Name</span>
-                        }
+                        <span class="badge bg-light text-muted border rounded-pill px-3 py-1">@Model.Category.Name</span>
+                    }
+                    @if (hasCampaignSale && priceInfo != null)
+                    {
+                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger rounded-pill px-3 py-1 fw-semibold">
+                            <i class="bi bi-lightning-fill me-1"></i>@priceInfo.PromotionName
+                            @if (priceInfo.RemainingPromoSlots.HasValue)
+                            {
+                                <span>(Còn @priceInfo.RemainingPromoSlots.Value suất)</span>
+                            }
+                        </span>
                     }
                 </div>
 
-                <h2 class="font-display fw-bold mb-3">@Model.Name</h2>
+                <h1 class="fw-bold h2 mb-3">@Model.Name</h1>
 
-                <!-- Giá & Tiết kiệm (tự cập nhật khi đổi Size/Màu) -->
-                <div id="productPriceBox"
-                     data-base-price="@((long)Model.Price)"
-                     class="bg-light rounded-4 p-3 mb-4 d-flex flex-wrap align-items-center gap-3">
-                    <span id="displayCurrentPrice" class="fs-2 font-display fw-bold @(initialHasDiscount ? "text-danger" : "text-dark")">
-                        @PriceFormatter.Vnd(initialPrice)
-                    </span>
-                    <span id="displayOriginalPrice" class="fs-5 text-muted text-decoration-line-through @(initialHasDiscount ? "" : "d-none")">
-                        @PriceFormatter.Vnd(initialOriginalPrice)
-                    </span>
-                    <span id="displaySavingBadge" class="badge bg-danger-subtle text-danger rounded-pill px-3 py-2 fw-semibold @(initialHasDiscount ? "" : "d-none")">
-                        Tiết kiệm @PriceFormatter.Vnd(initialSaving)
-                    </span>
+                <!-- Khung hiển thị Giá gốc & Giá sau giảm -->
+                <div class="bg-light rounded-4 p-3 p-md-4 mb-3 border">
+                    <div class="d-flex flex-wrap align-items-baseline gap-3">
+                        <span id="displayCurrentPrice" class="fs-2 fw-bold @(initialHasDiscount ? "text-danger" : "text-dark")">
+                            @PriceFormatter.Vnd(initialPrice)
+                        </span>
+                        <span id="displayOriginalPrice" class="fs-5 text-muted text-decoration-line-through @(initialHasDiscount ? "" : "d-none")">
+                            @PriceFormatter.Vnd(initialOriginalPrice)
+                        </span>
+                        <span id="displaySavingBadge" class="badge bg-danger bg-opacity-10 text-danger border border-danger rounded-pill px-3 py-1 @(initialHasDiscount ? "" : "d-none")">
+                            Tiết kiệm @PriceFormatter.Vnd(initialSaving)
+                        </span>
+                    </div>
                 </div>
 
-                <p class="text-secondary lh-lg mb-4">@Model.Description</p>
+                @if (!string.IsNullOrWhiteSpace(Model.Description))
+                {
+                    <p class="text-muted mb-3 lh-base">@Model.Description</p>
+                }
 
-                <!-- Trạng thái kho -->
+                <!-- Trạng thái tồn kho -->
                 <div class="mb-4">
-                    @if (Model.Stock > 0)
+                    @if (!isOutOfStockAll)
                     {
-                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2">
-                            <i class="bi bi-check-circle-fill me-1"></i>Còn hàng &bull; Tổng kho: @Model.Stock sản phẩm
+                        <span class="badge bg-success bg-opacity-10 text-success border border-success rounded-pill px-3 py-2">
+                            <i class="bi bi-check-circle-fill me-1"></i>Còn hàng &bull; Tổng kho: @totalStock sản phẩm
                         </span>
                     }
                     else
                     {
-                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-3 py-2">
+                        <span class="badge bg-secondary rounded-pill px-3 py-2">
                             <i class="bi bi-x-circle-fill me-1"></i>Tạm hết hàng
                         </span>
                     }
                 </div>
 
-                @using (Html.BeginForm("Add", "Cart", FormMethod.Post))
+                <!-- Form Thêm vào giỏ hàng (Form POST thuần) -->
+                @using (Html.BeginForm("Add", "Cart", FormMethod.Post, new { id = "addToCartForm" }))
                 {
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="productId" value="@Model.ProductId" />
-                    <input type="hidden" name="returnUrl" value="@Request.RawUrl" />
+                    <input type="hidden" name="returnUrl" value="@currentUrl" />
 
                     if (variants.Any())
                     {
                         <div class="mb-4">
-                            <label class="form-label fw-bold small text-uppercase text-muted">Chọn phân loại (Size &bull; Màu sắc)</label>
-                            <div class="list-group rounded-4 overflow-hidden">
+                            <label class="form-label small fw-bold text-uppercase text-muted mb-2">
+                                Chọn phân loại (Size &bull; Màu sắc)
+                            </label>
+                            <div class="list-group rounded-4 overflow-hidden border">
                                 @foreach (var v in variants)
                                 {
-                                    string sizeName = v.ProductSize != null ? v.ProductSize.Name : "Freesize";
-                                    string colorName = v.ProductColor != null ? v.ProductColor.Name : "Mặc định";
-                                    string colorHex = v.ProductColor != null && !string.IsNullOrEmpty(v.ProductColor.HexCode) ? v.ProductColor.HexCode : "#18181b";
-                                    bool isChecked = firstAvailable != null && v.VariantId == firstAvailable.VariantId;
                                     bool outOfStock = v.Stock <= 0;
-                                    decimal variantPrice = v.Price.HasValue ? v.Price.Value : baseEffectivePrice;
+                                    bool isChecked = (firstAvailable != null && v.VariantId == firstAvailable.VariantId && !outOfStock);
                                     decimal vOriginalPrice = getVariantOriginalPrice(v);
                                     decimal vSalePrice = getVariantSalePrice(v);
+                                    string sizeName = v.ProductSize != null ? v.ProductSize.Name : "Freesize";
+                                    string colorName = v.ProductColor != null ? v.ProductColor.Name : "Mặc định";
+                                    string hex = (v.ProductColor != null && !string.IsNullOrEmpty(v.ProductColor.HexCode)) ? v.ProductColor.HexCode : "#1a1a1a";
 
-                                    <label class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2 @(outOfStock ? "bg-light text-muted" : "")">
+                                    <label class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2 px-3 @(outOfStock ? "bg-light text-muted" : "")">
                                         <div class="d-flex align-items-center gap-2">
                                             <input class="form-check-input mt-0 variant-radio"
                                                    type="radio"
@@ -168,14 +204,19 @@
                                                    @(isChecked ? "checked" : "")
                                                    @(outOfStock ? "disabled" : "")
                                                    required />
-                                            <span class="d-inline-block rounded-circle border shadow-sm" style="width:18px;height:18px;background-color:@colorHex;"></span>
+                                            <span class="rounded-circle border d-inline-block" style="width: 14px; height: 14px; background-color: @hex;"></span>
                                             <span class="fw-semibold">@sizeName &mdash; @colorName</span>
                                             <small class="text-muted">(@v.SKU)</small>
                                         </div>
                                         <div>
-                                            <span class="badge @(outOfStock ? "bg-secondary" : "bg-light text-dark border") rounded-pill">
-                                                @(outOfStock ? "Hết hàng" : "Còn " + v.Stock)
-                                            </span>
+                                            @if (outOfStock)
+                                            {
+                                                <span class="badge bg-secondary rounded-pill px-3">Hết hàng</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-light text-dark border rounded-pill px-3">Còn @v.Stock</span>
+                                            }
                                         </div>
                                     </label>
                                 }
@@ -183,66 +224,68 @@
                         </div>
                     }
 
-                    <div class="row g-3 align-items-end">
+                    <div class="row g-3 align-items-end mb-3">
                         <div class="col-4 col-sm-3">
-                            <label class="form-label fw-bold small text-uppercase text-muted">Số lượng</label>
-                            <input type="number"
-                                   id="detailQtyInput"
-                                   name="quantity"
-                                   value="1"
-                                   min="1"
-                                   max="@initialMaxStock"
-                                   class="form-control form-control-lg rounded-pill text-center fw-bold"
-                                   @(Model.Stock <= 0 ? "disabled" : "") />
+                            <label class="form-label small fw-bold text-uppercase text-muted mb-1">Số lượng</label>
+                            <input type="number" name="quantity" id="detailQtyInput" value="1" min="1" max="@initialMaxStock"
+                                   class="form-control form-control-lg text-center fw-bold rounded-4"
+                                   @(isOutOfStockAll ? "disabled" : "") required />
                         </div>
-                        <div class="col-8 col-sm-9">
-                            <button type="submit" class="btn btn-dark btn-lg rounded-pill w-100 fw-bold py-3" @(Model.Stock <= 0 ? "disabled" : "")>
-                                <i class="bi bi-bag-plus-fill me-2"></i>THÊM VÀO GIỎ HÀNG
+                        <div class="col-8 col-sm-9 d-grid">
+                            <button type="submit" class="btn btn-dark btn-lg rounded-pill fw-bold py-3" @(isOutOfStockAll ? "disabled" : "")>
+                                <i class="bi bi-bag-plus-fill me-2"></i>@(isOutOfStockAll ? "HẾT HÀNG" : "THÊM VÀO GIỎ HÀNG")
                             </button>
                         </div>
                     </div>
                 }
 
-                <!-- Nút Yêu thích sản phẩm (Form POST thuần, KHÔNG AJAX) -->
-                <div class="mt-3">
-                    @using (Html.BeginForm("Toggle", "Favorite", FormMethod.Post))
-                    {
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="productId" value="@Model.ProductId" />
-                        <input type="hidden" name="returnUrl" value="@Request.RawUrl" />
-                        <button type="submit" class="btn @(isFav ? "btn-danger" : "btn-outline-danger") rounded-pill w-100 fw-semibold py-2">
-                            <i class="bi @(isFav ? "bi-heart-fill" : "bi-heart") me-2"></i>
-                            @(isFav ? "Đã lưu trong danh sách Yêu thích (Nhấn để bỏ)" : "Thêm vào danh sách Yêu thích")
-                        </button>
-                    }
-                </div>
+                <!-- Nút Yêu thích -->
+                @using (Html.BeginForm("Toggle", "Favorite", FormMethod.Post, new { @class = "d-grid mb-4" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="productId" value="@Model.ProductId" />
+                    <input type="hidden" name="returnUrl" value="@currentUrl" />
+                    <button type="submit" class="btn @(isFav ? "btn-danger" : "btn-outline-danger") rounded-pill py-2 fw-semibold">
+                        <i class="bi @(isFav ? "bi-heart-fill" : "bi-heart") me-1"></i>
+                        @(isFav ? "Đã lưu trong danh sách Yêu thích (Nhấn để bỏ)" : "Thêm vào danh sách Yêu thích")
+                    </button>
+                }
 
                 <!-- Cam kết nhỏ -->
-                <div class="row g-2 mt-4 pt-3 border-top small text-muted">
-                    <div class="col-6"><i class="bi bi-truck text-dark me-1"></i>Freeship đơn từ 500K</div>
-                    <div class="col-6"><i class="bi bi-arrow-repeat text-dark me-1"></i>Đổi size miễn phí 7 ngày</div>
-                    <div class="col-6"><i class="bi bi-ticket-perforated text-dark me-1"></i>Áp dụng mã SALE10 (-10%)</div>
-                    <div class="col-6"><i class="bi bi-shield-check text-dark me-1"></i>Kiểm tra hàng trước khi thanh toán</div>
+                <div class="border-top pt-3 small text-muted row g-2">
+                    <div class="col-6"><i class="bi bi-truck me-1 text-dark"></i>Freeship đơn từ 500K</div>
+                    <div class="col-6"><i class="bi bi-arrow-repeat me-1 text-dark"></i>Đổi size miễn phí 7 ngày</div>
+                    <div class="col-6">
+                        <i class="bi bi-ticket-perforated me-1 text-dark"></i>
+                        @(priceInfo != null && !priceInfo.AllowWithCoupon ? "Không áp dụng kèm Voucher" : "Hỗ trợ áp dụng mã giảm giá")
+                    </div>
+                    <div class="col-6"><i class="bi bi-shield-check me-1 text-dark"></i>Kiểm tra hàng trước khi thanh toán</div>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Sản phẩm liên quan -->
-    @if (related.Any())
+    @if (relatedProducts.Any())
     {
-        <section class="mb-4">
+        <section class="mb-3">
             <div class="d-flex justify-content-between align-items-end mb-4">
                 <div>
                     <span class="text-uppercase small fw-bold text-muted">You May Also Like</span>
-                    <h3 class="font-display fw-bold mb-0">Sản phẩm liên quan</h3>
+                    <h3 class="fw-bold mb-0">Sản phẩm liên quan</h3>
                 </div>
+                @if (Model.Category != null)
+                {
+                    <a href="@Url.Action("Index", "Product", new { categoryId = Model.Category.CategoryId })" class="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold">
+                        Xem thêm <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                }
             </div>
             <div class="row g-4">
-                @foreach (var item in related)
+                @foreach (var rp in relatedProducts)
                 {
                     <div class="col-6 col-md-3">
-                        @Html.Partial("_ProductCard", item)
+                        @Html.Partial("_ProductCard", rp)
                     </div>
                 }
             </div>
@@ -252,67 +295,76 @@
 
 @section scripts {
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            var priceBox = document.getElementById('productPriceBox');
-            var currentPriceEl = document.getElementById('displayCurrentPrice');
-            var originalPriceEl = document.getElementById('displayOriginalPrice');
-            var savingBadgeEl = document.getElementById('displaySavingBadge');
-            var qtyInput = document.getElementById('detailQtyInput');
-            var basePrice = priceBox ? (Number(priceBox.getAttribute('data-base-price')) || 0) : 0;
+                document.addEventListener('DOMContentLoaded', function () {
+                    var radios = document.querySelectorAll('input.variant-radio');
+                    var currentPriceEl = document.getElementById('displayCurrentPrice');
+                    var originalPriceEl = document.getElementById('displayOriginalPrice');
+                    var savingBadgeEl = document.getElementById('displaySavingBadge');
+                    var imageSaleBadgeEl = document.getElementById('imageSaleBadge');
+                    var qtyInput = document.getElementById('detailQtyInput');
 
-            function formatVnd(amount = 0) {
-                return Math.round(Number(amount) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '₫';
-            }
+                    function formatVnd(n = 0) {
+                        return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '₫';
+                    }
 
-            function syncSelectedVariant(radio) {
-                if (!(radio instanceof HTMLInputElement)) return;
+                    function syncSelectedVariant(radio) {
+                        if (!(radio instanceof HTMLInputElement)) return;
 
-                var vOrigPrice = Number(radio.getAttribute('data-original-price')) || 0;
-                var vSalePrice = Number(radio.getAttribute('data-sale-price')) || vOrigPrice;
-                var vStock = Number(radio.getAttribute('data-stock')) || 1;
+                        var vOrigPrice = Number(radio.getAttribute('data-original-price')) || 0;
+                        var vSalePrice = Number(radio.getAttribute('data-sale-price')) || vOrigPrice;
+                        var vStock = Number(radio.getAttribute('data-stock')) || 1;
 
-                if (currentPriceEl && vSalePrice > 0) {
-                    currentPriceEl.textContent = formatVnd(vSalePrice);
-                    if (vSalePrice < vOrigPrice) {
-                        currentPriceEl.classList.remove('text-dark');
-                        currentPriceEl.classList.add('text-danger');
-                        if (originalPriceEl) {
-                            originalPriceEl.textContent = formatVnd(vOrigPrice);
-                            originalPriceEl.classList.remove('d-none');
+                        if (currentPriceEl && vSalePrice > 0) {
+                            currentPriceEl.textContent = formatVnd(vSalePrice);
+
+                            if (vSalePrice < vOrigPrice) {
+                                currentPriceEl.classList.remove('text-dark');
+                                currentPriceEl.classList.add('text-danger');
+
+                                if (originalPriceEl) {
+                                    originalPriceEl.textContent = formatVnd(vOrigPrice);
+                                    originalPriceEl.classList.remove('d-none');
+                                }
+                                if (savingBadgeEl) {
+                                    savingBadgeEl.textContent = 'Tiết kiệm ' + formatVnd(vOrigPrice - vSalePrice);
+                                    savingBadgeEl.classList.remove('d-none');
+                                }
+                                if (imageSaleBadgeEl && vOrigPrice > 0) {
+                                    var pct = Math.round((1 - vSalePrice / vOrigPrice) * 100);
+                                    if (pct > 0) {
+                                        imageSaleBadgeEl.textContent = '-' + pct + '%';
+                                        imageSaleBadgeEl.classList.remove('d-none');
+                                    }
+                                }
+                            } else {
+                                currentPriceEl.classList.remove('text-danger');
+                                currentPriceEl.classList.add('text-dark');
+                                if (originalPriceEl) originalPriceEl.classList.add('d-none');
+                                if (savingBadgeEl) savingBadgeEl.classList.add('d-none');
+                                if (imageSaleBadgeEl) imageSaleBadgeEl.classList.add('d-none');
+                            }
                         }
-                        if (savingBadgeEl) {
-                            savingBadgeEl.textContent = 'Tiết kiệm ' + formatVnd(vOrigPrice - vSalePrice);
-                            savingBadgeEl.classList.remove('d-none');
+
+                        if (qtyInput instanceof HTMLInputElement) {
+                            var safeMax = Math.max(1, vStock);
+                            qtyInput.max = String(safeMax);
+                            var curQty = parseInt(qtyInput.value, 10);
+                            if (!isNaN(curQty) && curQty > safeMax) {
+                                qtyInput.value = String(safeMax);
+                            }
                         }
-                    } else {
-                        currentPriceEl.classList.remove('text-danger');
-                        currentPriceEl.classList.add('text-dark');
-                        if (originalPriceEl) originalPriceEl.classList.add('d-none');
-                        if (savingBadgeEl) savingBadgeEl.classList.add('d-none');
                     }
-                }
 
-                if (qtyInput instanceof HTMLInputElement) {
-                    var safeMax = Math.max(1, vStock);
-                    qtyInput.max = String(safeMax);
-                    var curQty = parseInt(qtyInput.value, 10);
-                    if (!isNaN(curQty) && curQty > safeMax) {
-                        qtyInput.value = String(safeMax);
+                    for (var i = 0; i < radios.length; i++) {
+                        (function (radio) {
+                            radio.addEventListener('change', function () {
+                                if (radio.checked) syncSelectedVariant(radio);
+                            });
+                            if (radio.checked) {
+                                syncSelectedVariant(radio);
+                            }
+                        })(radios[i]);
                     }
-                }
-            }
-
-            var variantRadios = document.querySelectorAll('input.variant-radio');
-            for (var i = 0; i < variantRadios.length; i++) {
-                (function (radio) {
-                    radio.addEventListener('change', function () {
-                        syncSelectedVariant(radio);
-                    });
-                    if (radio instanceof HTMLInputElement && radio.checked) {
-                        syncSelectedVariant(radio);
-                    }
-                })(variantRadios[i]);
-            }
-        });
+                });
     </script>
 }

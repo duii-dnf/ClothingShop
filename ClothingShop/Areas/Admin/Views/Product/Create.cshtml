@@ -33,8 +33,9 @@
                 </div>
 
                 <div class="col-md-4">
-                    <label class="form-label fw-semibold">Giá khuyến mãi (VNĐ)</label>
-                    @Html.TextBoxFor(m => m.DiscountPrice, new { @class = "form-control", type = "number", min = "0", step = "1000" })
+                    <label class="form-label fw-semibold">Giá vốn nhập (VNĐ) <span class="text-danger">*</span></label>
+                    @Html.TextBoxFor(m => m.CostPrice, new { @class = "form-control", type = "number", min = "0", step = "1000", required = "required" })
+                    @*<div class="form-text">Dùng để cảnh báo bán lỗ khi gán khuyến mãi.</div>*@
                 </div>
 
                 <div class="col-md-4">
